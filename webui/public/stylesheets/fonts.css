@@ -1,0 +1,10 @@
+/* Self-hosted Roboto (variable font, latin subset) — replaces the external
+   Google Fonts request so the UI has no third-party dependencies and the CSP
+   can stay strict. Source: fonts.gstatic.com/s/roboto/v51 (OFL license). */
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/roboto-latin.woff2') format('woff2');
+}

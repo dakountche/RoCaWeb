@@ -9,6 +9,7 @@ WORKDIR /src
 COPY pom.xml ./
 COPY commons ./commons
 COPY learning ./learning
+COPY evaluation ./evaluation
 RUN mvn -B -q install -DskipTests
 
 # 2. Stage the Play application with sbt (consumes the local Maven repo).

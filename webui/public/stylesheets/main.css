@@ -3680,3 +3680,17 @@ body > .navbar-collapse[data-color="purple"]:after {
   width: 100%;
   height: 80%;
 }
+
+/* Compatibility shim: jsonform generates Bootstrap 3 form markup
+   (form-group / control-label / help-block); Bootstrap 5 dropped those. */
+.form-group { margin-bottom: 1rem; }
+.control-label { display: inline-block; margin-bottom: .5rem; font-weight: 600; }
+.help-block { display: block; margin-top: .25rem; color: #6c757d; }
+
+/* Bootstrap 5 compatibility: BS5 .nav is flex-row and links are underlined
+   by default; the dashboard sidebar needs the BS3 block layout. */
+.sidebar .nav { display: block; }
+.sidebar .nav > li { display: block; }
+.sidebar .nav > li > a { display: block; text-decoration: none; }
+.sidebar a { text-decoration: none; }
+.sidebar ul.nav > li > a { display: flow-root; } /* contain floated icons (BS3 clearfix reliance) */

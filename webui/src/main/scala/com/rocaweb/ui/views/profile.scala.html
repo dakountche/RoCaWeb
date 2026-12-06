@@ -12,8 +12,8 @@
 							<div class="chart-title">
 								<h4 class="title">Contracts</h4>
 								<div class="nav">
-									<i class="pe-7s-look btn" onclick="AffichageTreeview('0')"></i>
-									<i class="pe-7s-download btn" onclick="downloadRule()"></i>
+									<i class="pe-7s-look btn" data-action="AffichageTreeview" data-arg="0"></i>
+									<i class="pe-7s-download btn" data-action="downloadRule"></i>
 								</div>
 							</div>
 						</div>
@@ -45,11 +45,11 @@
 										<div class="col-md-7">
 											<div class="chart-title">
 												<h4 class="title">
-													View <i onclick='AffichageTreeview("1")'
+													View <i data-action="AffichageTreeview" data-arg="1"
 														class="pe-7s-refresh-2 btn"></i> <i
-														onclick='expandTreeview()' class="pe-7s-angle-down btn"></i>
-													<i onclick='collapseTreeview()' class="pe-7s-angle-up btn"></i>
-													<i onclick='VisualizeRuleNode()'
+														data-action="expandTreeview" class="pe-7s-angle-down btn"></i>
+													<i data-action="collapseTreeview" class="pe-7s-angle-up btn"></i>
+													<i data-action="VisualizeRuleNode"
 														class="pe-7s-angle-right btn"></i>
 												</h4>
 											</div>
@@ -64,8 +64,8 @@
 											</div>
 											<textarea id=myOccurence name="occurence" rows=12
 												readonly=true style="width: 100%; resize: none;"></textarea>
-											<input type="hidden" onclick="SaveEditor()"
-												class="btn btn-default" data-toggle="modal"
+											<input type="hidden" data-action="SaveEditor"
+												class="btn btn-secondary" data-bs-toggle="modal"
 												data-target=".bs-example-modal-sm" value="Save"></input>
 										</div>
 									</div>

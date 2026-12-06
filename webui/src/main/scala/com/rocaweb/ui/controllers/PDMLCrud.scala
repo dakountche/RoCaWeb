@@ -39,9 +39,9 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
   /**
    * Creates an Action to allow a PDML file upload
    */
-  def index = Action {
+  def index = Action { (request: Request[AnyContent]) =>
     logger.info("On Get")
-    Ok(views.html.upload())
+    Ok(views.html.upload()(request))
   }
 
   /**

@@ -17,7 +17,7 @@
 										<h4 class="title">Sources</h4>
 									</div>
 
-									<div class="pull-right">
+									<div class="float-end">
 										<input id="toggle-event" type="checkbox" checked
 											data-toggle="toggle" data-on="File" data-off="Elastic">
 									</div>
@@ -27,9 +27,9 @@
 									<label class="myFile"> <i class="pe-7s-upload btn"></i>
 										<input id="fileupload" type="file"
 										style="cursor: pointer; display: none" name="files[]" multiple />
-									</label> <i class="pe-7s-trash btn" onclick="RemoveInputData()"
-										data-toggle="modal"></i> <i class="pe-7s-filter btn"
-										onclick="ClusterizeInputData()"></i>
+									</label> <i class="pe-7s-trash btn" data-action="RemoveInputData"
+										data-bs-toggle="modal"></i> <i class="pe-7s-filter btn"
+										data-action="ClusterizeInputData"></i>
 								</div>
 							</div>
 						</div>
@@ -52,9 +52,9 @@
 								<div class="nav">
 
 									<i class="pe-7s-look btn"
-										onclick="VisualizeClusterizeData('0')"></i> <i
-										class="pe-7s-trash btn" onclick="RemovePreprocessedData()"
-										data-toggle="modal"></i>
+										data-action="VisualizeClusterizeData" data-arg="0"></i> <i
+										class="pe-7s-trash btn" data-action="RemovePreprocessedData"
+										data-bs-toggle="modal"></i>
 								</div>
 							</div>
 						</div>
@@ -90,11 +90,11 @@
 										<div class="col-md-7">
 											<div class="chart-title">
 												<h4 class="title">
-													View <i onclick='AffichageTreeview("1")'
+													View <i data-action="AffichageTreeview" data-arg="1"
 														class="pe-7s-refresh-2 btn"></i> <i
-														onclick='expandTreeview()' class="pe-7s-angle-down btn"></i>
-													<i onclick='collapseTreeview()' class="pe-7s-angle-up btn"></i>
-													<i onclick='VisualizeClusterizeDataNode2()'
+														data-action="expandTreeview" class="pe-7s-angle-down btn"></i>
+													<i data-action="collapseTreeview" class="pe-7s-angle-up btn"></i>
+													<i data-action="VisualizeClusterizeDataNode2"
 														class="pe-7s-angle-right btn"></i>
 												</h4>
 											</div>
@@ -109,8 +109,8 @@
 											</div>
 											<textarea id=myOccurence name="occurence" rows=12
 												readonly=true style="width: 100%; resize: none;"></textarea>
-											<input type="hidden" onclick="SaveEditor()"
-												class="btn btn-default" data-toggle="modal"
+											<input type="hidden" data-action="SaveEditor"
+												class="btn btn-secondary" data-bs-toggle="modal"
 												data-target=".bs-example-modal-sm" value="Save"></input>
 										</div>
 									</div>

@@ -1,3 +1,6 @@
 server.host: "0.0.0.0"
 server.name: rocaweb-dashboards
 opensearch.hosts: ["http://opensearch:9200"]
+
+# Allow the RoCaWeb web UI to embed Dashboards in its dashboard iframe.
+csp.frame_ancestors: ["'self'", "http://localhost:9000", "http://webui:9000"]

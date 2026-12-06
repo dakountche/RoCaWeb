@@ -1,3 +1,4 @@
+@()(implicit request: play.api.mvc.RequestHeader)
 <!DOCTYPE HTML>
 <html>
 <head>
@@ -23,7 +24,11 @@
 <body>
 
 
-<script>
+<script src="@routes.Assets.at("js/jquery-3.7.1.min.js")"></script>
+<script src="@routes.Assets.at("js/jquery.ui.widget.js")"></script>
+<script src="@routes.Assets.at("js/jquery.iframe-transport.js")"></script>
+<script src="@routes.Assets.at("js/jquery.fileupload.js")"></script>
+<script nonce="@request.attrs.get(play.api.mvc.request.RequestAttrKey.CSPNonce).getOrElse("")">
 $(function () {
     $('#fileupload').fileupload({
         dataType: 'json',
