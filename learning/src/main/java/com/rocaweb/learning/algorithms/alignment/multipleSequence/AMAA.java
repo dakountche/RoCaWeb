@@ -188,7 +188,8 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 	 * @return a set of the aligned sequences.
 	 */
 	public Set<String> amaa(final List<String> inputsequences) {
-		this.setSequences(Lists.newArrayList(inputsequences));
+		// Unify mixed separator characters (e.g. '-' and '_') before aligning.
+		this.setSequences(Lists.newArrayList(getPreprocessing().normalizeSeparators(inputsequences)));
 		if (sequences.size() == 1) {
 			return Sets.newHashSet(sequences);
 		}

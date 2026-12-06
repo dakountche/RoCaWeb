@@ -17,9 +17,13 @@
 package com.rocaweb.evaluation;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
+import com.rocaweb.learning.algorithms.AbstractELKIAlgorithm;
+import com.rocaweb.learning.algorithms.clustering.DBSCANClusterer;
 import com.rocaweb.learning.data.statistical.ALengthStatistics;
 import com.rocaweb.learning.data.statistical.IdealisedCharacterDistribution;
 
@@ -88,6 +92,7 @@ public final class EvaluationHarness {
 		List<Result> results = new ArrayList<>();
 		results.add(lengthFamily());
 		results.add(charDistFamily());
+		results.add(clusteredFamily());
 		return results;
 	}
 
@@ -152,6 +157,118 @@ public final class EvaluationHarness {
 			}
 		}
 		return new Result("chardist-chi2", tp, fp, tn, fn);
+	}
+
+	/**
+	 * Clustered traffic: two planted traffic groups (short lowercase words,
+	 * long digit strings) are partitioned with ELKI DBSCAN, a Chebychev length
+	 * contract is learned per cluster, and test values are routed to the
+	 * nearest cluster centroid in the DBSCAN feature space. Measures the
+	 * clustering + per-cluster validation pipeline end to end.
+	 */
+	private Result clusteredFamily() {
+		int n = Math.min(samples, 200);
+		List<String> groupA = new ArrayList<>();
+		List<String> groupB = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			groupA.add(randomString(clampedLength(4, 1)));
+			groupB.add(digitString(clampedLength(12, 1)));
+		}
+		List<String> training = new ArrayList<>(groupA);
+		training.addAll(groupB);
+
+		Set<Set<String>> clusters = new DBSCANClusterer().process(training);
+		if (clusters.size() != 2 || !clusters.contains(new HashSet<>(groupA))
+				|| !clusters.contains(new HashSet<>(groupB))) {
+			throw new IllegalStateException("DBSCAN did not recover the planted traffic clusters");
+		}
+
+		double maxLength = 1;
+		for (String s : training) {
+			maxLength = Math.max(maxLength, s.length());
+		}
+		List<double[]> centroids = new ArrayList<>();
+		List<ALengthStatistics> models = new ArrayList<>();
+		for (Set<String> cluster : clusters) {
+			double[] centroid = new double[5];
+			double mean = 0;
+			for (String s : cluster) {
+				double[] f = AbstractELKIAlgorithm.featureVector(s, maxLength);
+				for (int d = 0; d < centroid.length; d++) {
+					centroid[d] += f[d] / cluster.size();
+				}
+				mean += (double) s.length() / cluster.size();
+			}
+			double variance = 0;
+			for (String s : cluster) {
+				variance += (s.length() - mean) * (s.length() - mean) / cluster.size();
+			}
+			ALengthStatistics model = new ALengthStatistics(mean, Math.sqrt(variance));
+			model.setTreshold(0.1);
+			centroids.add(centroid);
+			models.add(model);
+		}
+
+		long tp = 0, fp = 0, tn = 0, fn = 0;
+		for (int i = 0; i < samples; i++) {
+			int group = i % 2;
+			String normal = group == 0 ? randomString(clampedLength(4, 1)) : digitString(clampedLength(12, 1));
+			if (routeAndValidate(normal, centroids, models, maxLength)) {
+				tn++;
+			} else {
+				fp++;
+			}
+			// abnormal: far-out lengths for the planted group, or attack
+			// payloads with a long suffix (rejected by every length contract)
+			String abnormal;
+			if (i % 4 < 2) {
+				int mean = group == 0 ? 4 : 12;
+				int len = mean + 4 + random.nextInt(30);
+				abnormal = group == 0 ? randomString(len) : digitString(len);
+			} else {
+				abnormal = ATTACKS[random.nextInt(ATTACKS.length)] + randomString(40 + random.nextInt(40));
+			}
+			if (routeAndValidate(abnormal, centroids, models, maxLength)) {
+				fn++;
+			} else {
+				tp++;
+			}
+		}
+		return new Result("clustered-length", tp, fp, tn, fn);
+	}
+
+	/** Routes a value to the nearest cluster centroid and validates it there. */
+	private boolean routeAndValidate(String value, List<double[]> centroids, List<ALengthStatistics> models,
+			double maxLength) {
+		double[] f = AbstractELKIAlgorithm.featureVector(value, maxLength);
+		int best = 0;
+		double bestDistance = Double.MAX_VALUE;
+		for (int c = 0; c < centroids.size(); c++) {
+			double distance = 0;
+			for (int d = 0; d < f.length; d++) {
+				double delta = f[d] - centroids.get(c)[d];
+				distance += delta * delta;
+			}
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				best = c;
+			}
+		}
+		return models.get(best).validate(value);
+	}
+
+	/** Length ~ N(mean, std), clamped to +/- 2 sigma (estimation-safe). */
+	private int clampedLength(int mean, int std) {
+		int len = (int) Math.round(mean + random.nextGaussian() * std);
+		return Math.max(mean - 2 * std, Math.min(mean + 2 * std, len));
+	}
+
+	private String digitString(int len) {
+		StringBuilder sb = new StringBuilder(len);
+		for (int i = 0; i < len; i++) {
+			sb.append((char) ('0' + random.nextInt(10)));
+		}
+		return sb.toString();
 	}
 
 	private String randomString(int len) {

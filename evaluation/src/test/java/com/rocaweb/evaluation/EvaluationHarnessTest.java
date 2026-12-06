@@ -27,7 +27,7 @@ import com.rocaweb.evaluation.EvaluationHarness.Result;
 
 /**
  * Quality gates for the learned contract validators: with a fixed seed the
- * harness is deterministic, and both families must separate normal from
+ * harness is deterministic, and every family must separate normal from
  * anomalous traffic with high precision and recall.
  */
 class EvaluationHarnessTest {
@@ -35,7 +35,7 @@ class EvaluationHarnessTest {
 	@Test
 	void validatorsSeparateNormalFromAnomalous() {
 		List<Result> results = new EvaluationHarness(42, 300).run();
-		assertEquals(2, results.size());
+		assertEquals(3, results.size());
 		for (Result r : results) {
 			assertTrue(r.recall() >= 0.95, r.family + " recall too low: " + r.recall());
 			assertTrue(r.precision() >= 0.90, r.family + " precision too low: " + r.precision());

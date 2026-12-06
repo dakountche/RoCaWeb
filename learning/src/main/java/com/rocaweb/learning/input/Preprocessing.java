@@ -19,6 +19,7 @@ package com.rocaweb.learning.input;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ import org.apache.logging.log4j.Logger;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.rocaweb.commons.fs.FSManager;
+import com.rocaweb.learning.algorithms.clustering.DBSCANClusterer;
 
 import weka.core.converters.ConverterUtils.DataSource;
 
@@ -50,8 +52,6 @@ import weka.core.converters.ConverterUtils.DataSource;
  * @since 1.0.0
  * 
  */
-// TODO for the alignment replace a separator if many type are present in the
-// data
 public final class Preprocessing {
 
 	private static final String STARTLINE = "#";
@@ -177,18 +177,78 @@ public final class Preprocessing {
 	}
 
 	/**
-	 * TODO Change this methods to a take into account the diverse algorithm.
-	 * 
+	 * Partitions the inputs with density-based clustering (ELKI DBSCAN over
+	 * length/character-class features). The partition covers every input
+	 * value; noise points become singleton clusters.
+	 *
 	 * @param inputs
-	 * @return
+	 *            the sequences to cluster.
+	 * @return the clusters of the input.
 	 */
 	public Set<Set<String>> createCluster(List<String> inputs) {
-
-		return Sets.newHashSet();
+		return new DBSCANClusterer().process(inputs);
 	}
 
+	/**
+	 * Reads the sequences of a learning file and clusters them.
+	 *
+	 * @param inputFile
+	 *            the learning file.
+	 * @return the clusters of the file content; empty when unreadable.
+	 */
 	public Set<Set<String>> createCluster(String inputFile) {
-		return Sets.newHashSet();
+		try {
+			return createCluster(readFile(inputFile, false));
+		} catch (IOException e) {
+			logger.error("Unable to cluster " + inputFile, e);
+			return Sets.newHashSet();
+		}
+	}
+
+	/**
+	 * When the data mixes several separator characters (e.g. '-' and '_'),
+	 * replaces every separator by the dominant one so that alignment treats
+	 * them as equivalent. With zero or one separator type the input is
+	 * returned unchanged. Ties are broken by the smallest character value,
+	 * making the choice deterministic.
+	 *
+	 * @param sequences
+	 *            the raw sequences.
+	 * @return the sequences with a single canonical separator.
+	 */
+	public List<String> normalizeSeparators(List<String> sequences) {
+		Map<Character, Integer> counts = new HashMap<>();
+		for (String sequence : sequences) {
+			for (int i = 0; i < sequence.length(); i++) {
+				char c = sequence.charAt(i);
+				if (!Character.isLetterOrDigit(c)) {
+					counts.merge(c, 1, Integer::sum);
+				}
+			}
+		}
+		if (counts.size() <= 1) {
+			return sequences;
+		}
+		char dominant = 0;
+		int best = -1;
+		for (Map.Entry<Character, Integer> entry : counts.entrySet()) {
+			char c = entry.getKey();
+			int n = entry.getValue();
+			if (n > best || (n == best && c < dominant)) {
+				dominant = c;
+				best = n;
+			}
+		}
+		List<String> normalized = Lists.newArrayListWithCapacity(sequences.size());
+		for (String sequence : sequences) {
+			StringBuilder sb = new StringBuilder(sequence.length());
+			for (int i = 0; i < sequence.length(); i++) {
+				char c = sequence.charAt(i);
+				sb.append(Character.isLetterOrDigit(c) ? c : dominant);
+			}
+			normalized.add(sb.toString());
+		}
+		return normalized;
 	}
 
 	/**

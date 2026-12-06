@@ -60,6 +60,18 @@ public class AMAATest {
 		assertEquals(first, second);
 	}
 
+	/**
+	 * Mixed separator characters are unified before alignment, so values that
+	 * differ only in their separators align as one.
+	 */
+	@Test
+	public void mixedSeparatorsAreUnifiedBeforeAlignment() {
+		List<String> sequences = Lists.newArrayList("ab-cd", "ab_cd", "ab_cd");
+		Set<String> aligned = new AMAA("src/test/resources/json/amaa.json").process(sequences);
+		assertEquals(1, aligned.size());
+		assertTrue(aligned.contains("ab_cd"));
+	}
+
 	@Test
 	public void testDifferentParameters() {
 		AMAA other = new AMAA(DefaultLearningAParameters.DEFAULT_CONFIG_FILE);
