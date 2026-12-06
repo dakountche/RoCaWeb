@@ -4,7 +4,7 @@
 # (docker/webui/build.sh remains available for local development.)
 
 # 1. Publish commons + learning into a local Maven repository.
-FROM maven:3.9-eclipse-temurin-25 AS maven
+FROM maven:3.10.0-eclipse-temurin-27 AS maven
 WORKDIR /src
 COPY pom.xml ./
 COPY commons ./commons
