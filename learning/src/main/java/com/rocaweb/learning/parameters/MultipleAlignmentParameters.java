@@ -150,4 +150,10 @@ public class MultipleAlignmentParameters extends AlgorithmParameters {
 		logger.trace(this.getPairAlignmentAlgorithm().printWelcomeMsg());
 	}
 
+	/** Delegates to the pair-alignment parameters (match/mismatch/penalty). */
+	@Override
+	public void randomlyGenerateParamValues() {
+		getPairAlignmentAlgorithm().getParameters().randomlyGenerateParamValues();
+	}
+
 }

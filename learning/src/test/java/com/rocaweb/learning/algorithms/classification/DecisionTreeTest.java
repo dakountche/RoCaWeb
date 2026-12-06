@@ -45,13 +45,13 @@ public class DecisionTreeTest {
 	}
 
 	@Test
-	public void testInststancesSize() {
+	public void testInststancesSize() throws Exception {
 		List<String> sequences = Lists.newArrayList(InputAlignments.garfield);
 		DecisionTree dt = new DecisionTree();
 		Instances instances = dt.createInstancesAndLoadDefaultNegativeSet(sequences, "normal");
-		// 5 instances were in the negative data set
-		// TODO read the the default test file and add the correct size
-		assertEquals(instances.size(), sequences.size() + 5);
+		// expected size derived from the default negative data set, not hardcoded
+		int negativeSize = dt.createInstancesFromDefaultSet().size();
+		assertEquals(sequences.size() + negativeSize, instances.size());
 	}
 
 	@Test

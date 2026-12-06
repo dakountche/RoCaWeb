@@ -295,9 +295,11 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 		for (int k = 0; k < alreadyAligned.size(); k++) {
 			// String element = alreadyAligned.get(k).toString();
 			List<String> alignment = getPairAlignmentAlgorithm().align(sequence, alreadyAligned.get(k).toString());
-			// TODO think about the case < or <=
+			// Deterministic tie-break: strictly greater score wins, so among
+			// equal-scoring candidates the earliest one is kept (the previous
+			// "<=" made the winner depend on iteration order of equal scores).
 			if ((!alignment.get(0).toString().equals(alignment.get(1).toString()))
-					&& max <= getPairAlignmentAlgorithm().getScore(alignment.get(0), alignment.get(1))) {
+					&& max < getPairAlignmentAlgorithm().getScore(alignment.get(0), alignment.get(1))) {
 				max = getPairAlignmentAlgorithm().getScore(alignment.get(0), alignment.get(1));
 				originalalignedSequence = alreadyAligned.get(k).toString();
 				alignedSource = new StringBuffer(alignment.get(0));

@@ -157,7 +157,11 @@ public class Experience {
 					for (int i = 0; i <= this.getIterations(); i++) {
 
 						if (isAuto())
-							algorithm.getParameters().randomlyGenerateParamValues();
+							try {
+								algorithm.getParameters().randomlyGenerateParamValues();
+							} catch (UnsupportedOperationException e) {
+								logger.info("Skipping random parameters: " + e.getMessage());
+							}
 						logger.info("\n" + algorithm.printWelcomeMsg());
 
 						Object model = algorithm.expreriment(training);

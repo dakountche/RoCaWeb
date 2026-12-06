@@ -67,4 +67,13 @@ public class AttributeLengthParameters extends AlgorithmParameters {
 		return "attributeLentgth";
 	}
 
+	/**
+	 * Random threshold in (0, 0.5] for auto-mode experimentation; mean and
+	 * standard deviation are learned from data, not parameters.
+	 */
+	@Override
+	public void randomlyGenerateParamValues() {
+		this.threshold = 0.01 + new org.hipparchus.random.RandomDataGenerator().nextUniform(0.0, 0.49);
+	}
+
 }

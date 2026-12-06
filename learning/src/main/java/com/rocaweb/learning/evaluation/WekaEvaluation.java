@@ -131,8 +131,14 @@ public class WekaEvaluation extends AbstractEvaluation<Classifier> {
 	 */
 	@Override
 	public String getClassification() {
-		// TODO Auto-generated method stub
-		return null;
+		Evaluation eval = this.getEvaluation();
+		try {
+			return eval.toSummaryString("=== Classification ===", false)
+					+ "\n" + eval.toClassDetailsString()
+					+ "\n" + eval.toMatrixString();
+		} catch (Exception e) {
+			throw new IllegalStateException("Unable to render the classification report", e);
+		}
 	}
 
 }

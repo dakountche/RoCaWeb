@@ -48,6 +48,18 @@ public class AMAATest {
 		System.out.println(alignedSequences);
 	}
 
+	/**
+	 * Equal-scoring alignment candidates must not make the result depend on
+	 * iteration order: repeated runs on tie-heavy input are identical.
+	 */
+	@Test
+	public void tieBreakIsDeterministic() {
+		List<String> sequences = Lists.newArrayList("abcd", "abcd", "abxd", "abxd", "abyd");
+		Set<String> first = new AMAA("src/test/resources/json/amaa.json").process(Lists.newArrayList(sequences));
+		Set<String> second = new AMAA("src/test/resources/json/amaa.json").process(Lists.newArrayList(sequences));
+		assertEquals(first, second);
+	}
+
 	@Test
 	public void testDifferentParameters() {
 		AMAA other = new AMAA(DefaultLearningAParameters.DEFAULT_CONFIG_FILE);

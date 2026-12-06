@@ -567,10 +567,13 @@ public abstract class AbstractAlgorithmParameters {
 	}
 
 	/**
-	 * Generates randomly the parameters this instance. TODO
+	 * Generates random parameter values for experimentation (auto mode).
+	 * Families that support it override this method; the base implementation
+	 * refuses so callers can skip unsupported families explicitly.
 	 */
 	public void randomlyGenerateParamValues() {
-
+		throw new UnsupportedOperationException(
+				"Random parameter generation is not supported for " + getClass().getSimpleName());
 	}
 
 }
