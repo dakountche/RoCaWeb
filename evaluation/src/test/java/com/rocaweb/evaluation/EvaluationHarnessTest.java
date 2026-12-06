@@ -35,7 +35,7 @@ class EvaluationHarnessTest {
 	@Test
 	void validatorsSeparateNormalFromAnomalous() {
 		List<Result> results = new EvaluationHarness(42, 300).run();
-		assertEquals(4, results.size());
+		assertEquals(6, results.size());
 		for (Result r : results) {
 			assertTrue(r.recall() >= 0.95, r.family + " recall too low: " + r.recall());
 			assertTrue(r.precision() >= 0.90, r.family + " precision too low: " + r.precision());

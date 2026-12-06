@@ -27,9 +27,11 @@ import com.rocaweb.learning.algorithms.alignment.multipleSequence.AMAA;
 import com.rocaweb.learning.algorithms.alignment.pair.NeedlemanWunsch;
 import com.rocaweb.learning.algorithms.clustering.DBSCANClusterer;
 import com.rocaweb.learning.algorithms.grammatical.StructuralInference;
+import com.rocaweb.learning.algorithms.grammatical.TokenFinder;
 import com.rocaweb.learning.data.grammatical.StructuralGrammar;
 import com.rocaweb.learning.data.statistical.ALengthStatistics;
 import com.rocaweb.learning.data.statistical.IdealisedCharacterDistribution;
+import com.rocaweb.learning.data.statistical.QLengthStatistics;
 import com.rocaweb.learning.parameters.AlignmentAParameters;
 import com.rocaweb.learning.parameters.MultipleAlignmentParameters;
 import com.rocaweb.learning.rules.Regex;
@@ -44,8 +46,10 @@ import com.rocaweb.learning.rules.Regex;
  * reports precision / recall / F1 / accuracy per family.
  *
  * Deterministic for a given seed, so runs are comparable and CI can assert
- * quality thresholds. The token and 3-sigma families are covered by the
- * Coraza operator unit tests and the agent end-to-end smoke test.
+ * quality thresholds. Families: Chebychev length, chi-square character
+ * distribution (fixed6 and Freedman-Diaconis), clustered per-cluster length,
+ * 3-sigma quality control and token-list membership — the latter two mirror
+ * the Go rocawebQuality/rocawebTokens operators deployed in the Coraza agent.
  */
 public final class EvaluationHarness {
 
@@ -101,7 +105,110 @@ public final class EvaluationHarness {
 		results.add(charDistFamily());
 		results.add(clusteredFamily());
 		results.add(charDistFdFamily());
+		results.add(qualityFamily());
+		results.add(tokensFamily());
 		return results;
+	}
+
+	/**
+	 * Quality control: two-sided 3-sigma length check (QLengthStatistics,
+	 * matching the Go rocawebQuality operator: anomalous iff |len-mean| > 3*std).
+	 */
+	private Result qualityFamily() {
+		QLengthStatistics model = new QLengthStatistics(10.0, 2.0);
+
+		long tp = 0, fp = 0, tn = 0, fn = 0;
+		for (int i = 0; i < samples; i++) {
+			// normal: within 2.5 sigma (margin inside the 3-sigma window)
+			int len = (int) Math.round(10 + random.nextGaussian() * 2);
+			len = Math.max(5, Math.min(15, len));
+			String normal = randomString(len);
+			if (model.validate(normal)) {
+				tn++;
+			} else {
+				fp++;
+			}
+			// abnormal: beyond 3.5 sigma on either side, or long attack payloads
+			String abnormal;
+			if (i % 2 == 0) {
+				int deviation = 7 + random.nextInt(40);
+				int alen = i % 4 == 0 ? 10 + deviation : Math.max(1, 10 - deviation);
+				abnormal = randomString(alen);
+			} else {
+				abnormal = ATTACKS[random.nextInt(ATTACKS.length)] + randomString(40 + random.nextInt(40));
+			}
+			if (model.validate(abnormal)) {
+				fn++;
+			} else {
+				tp++;
+			}
+		}
+		return new Result("quality-3sigma", tp, fp, tn, fn);
+	}
+
+	/**
+	 * Token finder: the learned token list (TokenFinder on a repeating
+	 * vocabulary) with case-insensitive membership, matching the Go
+	 * rocawebTokens operator. Anomalies use a disjoint alphabet so they can
+	 * never collide with the vocabulary.
+	 */
+	private Result tokensFamily() {
+		String[] vocabulary = { "login", "logout", "users", "logs", "edit_event", "delete_event", "add_event" };
+		List<String> training = new ArrayList<>();
+		for (int r = 0; r < 8; r++) {
+			for (String word : vocabulary) {
+				training.add(word);
+			}
+		}
+		java.util.Collections.shuffle(training, random);
+		List<String> tokens = new TokenFinder().process(training);
+		if (tokens.isEmpty()) {
+			throw new IllegalStateException("TokenFinder discovered no tokens on a repeating vocabulary");
+		}
+
+		long tp = 0, fp = 0, tn = 0, fn = 0;
+		for (int i = 0; i < samples; i++) {
+			// normal: a vocabulary word with random casing (the operator folds case)
+			String word = vocabulary[random.nextInt(vocabulary.length)];
+			StringBuilder normal = new StringBuilder();
+			for (int c = 0; c < word.length(); c++) {
+				char ch = word.charAt(c);
+				normal.append(random.nextBoolean() ? Character.toUpperCase(ch) : ch);
+			}
+			if (containsIgnoreCase(tokens, normal.toString())) {
+				tn++;
+			} else {
+				fp++;
+			}
+			// abnormal: out-of-vocabulary values over a disjoint alphabet, or attacks
+			String abnormal = i % 2 == 0 ? disjointString(3 + random.nextInt(10))
+					: ATTACKS[random.nextInt(ATTACKS.length)];
+			if (containsIgnoreCase(tokens, abnormal)) {
+				fn++;
+			} else {
+				tp++;
+			}
+		}
+		return new Result("tokens-membership", tp, fp, tn, fn);
+	}
+
+	private boolean containsIgnoreCase(List<String> tokens, String value) {
+		for (String token : tokens) {
+			if (token.equalsIgnoreCase(value)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Digits and x/y/z: cannot collide with the action-word vocabulary. */
+	private String disjointString(int len) {
+		String alphabet = "0123456789xyz";
+		StringBuilder sb = new StringBuilder(len);
+		for (int i = 0; i < len; i++) {
+			sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+		}
+		return sb.toString();
 	}
 
 	/**
