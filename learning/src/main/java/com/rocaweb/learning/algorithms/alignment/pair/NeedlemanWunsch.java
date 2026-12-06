@@ -17,7 +17,6 @@
 
 package com.rocaweb.learning.algorithms.alignment.pair;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 import org.apache.commons.lang3.tuple.Pair;
@@ -85,52 +84,53 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	List<String> nw(int sizeFirst, int sizeSecond) {
 		Pair<StringBuffer, StringBuffer> alignedStrings = initSequences(sizeFirst, sizeSecond);
 
-		/* Variables indicating the directions to follow in the score matrix */
-		BigDecimal currentScore, diagonalScore, leftScore, upScore;
-		currentScore = diagonalScore = leftScore = upScore = BigDecimal.ZERO;
-		boolean decision;
-		while (sizeFirst > 0 && sizeSecond > 0) {
+		// Raw DP data + plain double comparisons: the previous BigDecimal
+		// arithmetic allocated ~10 objects per traceback step and compared
+		// EXACT decimal sums against rounded double matrix entries, which can
+		// silently break the traceback for fractional scores (padding then
+		// masked the truncation). Epsilon comparison is robust and allocation-free.
+		double[][] matrix = getScoreData();
+		String first = getTheFirst();
+		String second = getTheSecond();
+		char gap = getGapCharacter();
+		double penalty = getPenalty();
 
-			currentScore = valueOf(getScoreMatrix().getEntry(sizeFirst, sizeSecond));
-			diagonalScore = valueOf(getScoreMatrix().getEntry(sizeFirst - 1, sizeSecond - 1));
-			upScore = valueOf(getScoreMatrix().getEntry(sizeFirst, sizeSecond - 1));
-			leftScore = valueOf(getScoreMatrix().getEntry(sizeFirst - 1, sizeSecond));
+		while (sizeFirst > 0 && sizeSecond > 0) {
+			double currentScore = matrix[sizeFirst][sizeSecond];
+			double diagonalScore = matrix[sizeFirst - 1][sizeSecond - 1];
+			double leftScore = matrix[sizeFirst - 1][sizeSecond];
+			double upScore = matrix[sizeFirst][sizeSecond - 1];
+			double tolerance = 1e-9 * Math.max(1.0, Math.abs(currentScore));
 
 			// The two characters matches or mismatches
-			decision = false;
-
-			if (currentScore.equals(diagonalScore.add(valueOf(this.getSimilarity(sizeFirst - 1, sizeSecond - 1))))) {
-
-				alignedStrings.getLeft().insert(0, getTheFirst().charAt(sizeFirst - 1));
-				alignedStrings.getRight().insert(0, getTheSecond().charAt(sizeSecond - 1));
+			if (Math.abs(currentScore - (diagonalScore + getSimilarity(sizeFirst - 1, sizeSecond - 1))) <= tolerance) {
+				alignedStrings.getLeft().append(first.charAt(sizeFirst - 1));
+				alignedStrings.getRight().append(second.charAt(sizeSecond - 1));
 				sizeFirst--;
 				sizeSecond--;
-				decision = true;
 			}
-
 			// Insert the alignment character in the second sequence
-			else if (currentScore.equals(leftScore.add(valueOf(getPenalty())))) {
-
-				alignedStrings.getLeft().insert(0, getTheFirst().charAt(sizeFirst - 1));
-				alignedStrings.getRight().insert(0, getGapCharacter());
+			else if (Math.abs(currentScore - (leftScore + penalty)) <= tolerance) {
+				alignedStrings.getLeft().append(first.charAt(sizeFirst - 1));
+				alignedStrings.getRight().append(gap);
 				sizeFirst--;
-				decision = true;
 			}
-
 			// Insert the alignment character in the first sequence
-			else if (currentScore.equals(upScore.add(BigDecimal.valueOf(getPenalty())))) {
-
-				alignedStrings.getLeft().insert(0, getGapCharacter());
-				alignedStrings.getRight().insert(0, "" + getTheSecond().charAt(sizeSecond - 1));
+			else if (Math.abs(currentScore - (upScore + penalty)) <= tolerance) {
+				alignedStrings.getLeft().append(gap);
+				alignedStrings.getRight().append(second.charAt(sizeSecond - 1));
 				sizeSecond--;
-				decision = true;
-			}
-			if (!decision)
+			} else {
+				// Unreachable with a consistent DP fill; kept as a safety net.
 				break;
-
+			}
 		}
 
 		this.paddSequences(alignedStrings, sizeFirst, sizeSecond);
+		// Characters were appended from the end: one O(L) reverse replaces the
+		// previous O(L^2) insert(0, ...) per character.
+		alignedStrings.getLeft().reverse();
+		alignedStrings.getRight().reverse();
 		clearScoreMatrix();
 
 		return LearningUtils.stringBufferToString(alignedStrings);
@@ -144,15 +144,18 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	 * @param sizeSecond
 	 */
 	protected void paddSequences(Pair<StringBuffer, StringBuffer> alignedStrings, int sizeFirst, int sizeSecond) {
+		char gap = getGapCharacter();
+		String first = getTheFirst();
+		String second = getTheSecond();
 		while (sizeFirst > 0) {
-			alignedStrings.getLeft().insert(0, getTheFirst().charAt(sizeFirst - 1));
-			alignedStrings.getRight().insert(0, getGapCharacter());
+			alignedStrings.getLeft().append(first.charAt(sizeFirst - 1));
+			alignedStrings.getRight().append(gap);
 			sizeFirst--;
 		}
 
 		while (sizeSecond > 0) {
-			alignedStrings.getLeft().insert(0, getGapCharacter());
-			alignedStrings.getRight().insert(0, "" + getTheSecond().charAt(sizeSecond - 1));
+			alignedStrings.getLeft().append(gap);
+			alignedStrings.getRight().append(second.charAt(sizeSecond - 1));
 			sizeSecond--;
 		}
 
@@ -186,9 +189,30 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	 */
 	@Override
 	public List<String> align(String theFristSequence, String theSecondSequence) {
-		clearScoreMatrix();
-		setPairOfSequence(Pair.of(theFristSequence, theSecondSequence));
+		Pair<String, String> current = getPairOfSequence();
+		if (peekScoreData() == null || current == null || !current.getLeft().equals(theFristSequence)
+				|| !current.getRight().equals(theSecondSequence)) {
+			clearScoreMatrix();
+			setPairOfSequence(Pair.of(theFristSequence, theSecondSequence));
+		}
 		return this.align();
+	}
+
+	/**
+	 * Optimal global-alignment score WITHOUT traceback (DP only). Used by AMAA
+	 * to select the best candidate cheaply; the full alignment is computed only
+	 * for the winner. Sets the pair of sequences like {@link #align}.
+	 *
+	 * @param firstSequence the first sequence.
+	 * @param secondSequence the second sequence.
+	 * @return the optimal alignment score (bottom-right DP cell).
+	 */
+	public double alignmentScore(String firstSequence, String secondSequence) {
+		clearScoreMatrix();
+		setPairOfSequence(Pair.of(firstSequence, secondSequence));
+		double penalty = getPenalty();
+		double[][] matrix = buildScoreData(penalty, penalty, penalty);
+		return matrix[firstSequence.length()][secondSequence.length()];
 	}
 
 	@Override
@@ -207,15 +231,6 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	@Override
 	public List<PairAlignment> process(List<String> sequences) {
 		return runByFunctionName(sequences);
-	}
-
-	private void clearScoreMatrix() {
-		this.setScoreMatrix(null);
-
-	}
-
-	private BigDecimal valueOf(double value) {
-		return BigDecimal.valueOf(value);
 	}
 
 	@Override
@@ -252,7 +267,13 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 
 	/**
 	 * Calculate the score of the alignment.
-	 * 
+	 *
+	 * <p>
+	 * Side effect: sets the pair of sequences to (source, target) so the
+	 * positional similarity hook (e.g. the CSR contiguity reward) evaluates on
+	 * the aligned columns. Callers in a selection loop should compute the score
+	 * once per candidate.
+	 *
 	 * @param source
 	 *            the first sequence
 	 * @param target

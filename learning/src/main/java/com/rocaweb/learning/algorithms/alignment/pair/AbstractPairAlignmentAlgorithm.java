@@ -69,6 +69,9 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	/** The score matrix **/
 	private transient RealMatrix scoreMatrix = null;
 
+	/** Raw DP data backing the score matrix (hot loops use this, no bounds checks). */
+	private transient double[][] scoreData = null;
+
 	/** the parameters of the algorithm */
 	protected AlignmentAParameters parameters;
 
@@ -130,10 +133,11 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	 */
 	public List<PairAlignment> alignAllTheSequencesToTheLongest(final List<String> sequences) {
 		List<PairAlignment> alignedSequences = Lists.newArrayList();
-		String longestSequence;
-		int maxIndex = indexOfLongestSequence(sequences);
-		longestSequence = sequences.remove(maxIndex);
-		for (String sequence : sequences) {
+		// work on a copy: removing the longest must not mutate the caller's list
+		List<String> remaining = Lists.newArrayList(sequences);
+		int maxIndex = indexOfLongestSequence(remaining);
+		String longestSequence = remaining.remove(maxIndex);
+		for (String sequence : remaining) {
 			alignedSequences.add(createPair(longestSequence, sequence));
 		}
 
@@ -156,6 +160,19 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 		Collections.shuffle(alignedSequences);
 		return alignAllPairOfSequences(alignedSequences);
 
+	}
+
+	/**
+	 * Seeded variant of {@link #alignRandomlyAllThePairOfSequence} for
+	 * reproducible experiments.
+	 *
+	 * @param sequences the input sequences (not mutated).
+	 * @param seed the shuffle seed.
+	 */
+	public List<PairAlignment> alignRandomlyAllThePairOfSequence(final List<String> sequences, long seed) {
+		List<String> alignedSequences = Lists.newArrayList(sequences);
+		Collections.shuffle(alignedSequences, new java.util.Random(seed));
+		return alignAllPairOfSequences(alignedSequences);
 	}
 
 	public char getGapCharacter() {
@@ -208,28 +225,117 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	protected RealMatrix getScoreMatrix(double initRow, double initColumn, double penalty) {
 
 		if (scoreMatrix == null) {
-
-			scoreMatrix = new Array2DRowRealMatrix(getTheFirst().length() + 1, getTheSecond().length() + 1);
-			// Initialize the first row and the first column.
-			for (int i = 0; i < scoreMatrix.getRowDimension(); i++)
-				scoreMatrix.setEntry(i, 0, initRow * i);
-			for (int j = 0; j < scoreMatrix.getColumnDimension(); j++)
-				scoreMatrix.setEntry(0, j, initColumn * j);
-
-			double match, delete, insert;
-
-			// Fill the score matrix.
-			for (int i = 1; i < scoreMatrix.getRowDimension(); i++) {
-				for (int j = 1; j < scoreMatrix.getColumnDimension(); j++) {
-					match = scoreMatrix.getEntry(i - 1, j - 1) + this.getSimilarity(i - 1, j - 1);
-					insert = scoreMatrix.getEntry(i, j - 1) + penalty;
-					delete = scoreMatrix.getEntry(i - 1, j) + penalty;
-					double max = getMax(match, delete, insert);
-					scoreMatrix.setEntry(i, j, max);
-				}
-			}
+			scoreData = computeScoreData(initRow, initColumn, penalty);
+			// no-copy wrapper: the RealMatrix API stays available while the
+			// DP fill and traceback work on the raw array
+			scoreMatrix = new Array2DRowRealMatrix(scoreData, false);
 		}
 		return scoreMatrix;
+	}
+
+	/**
+	 * Raw DP fill on a double[][] (no bounds-checked accessor in the hot loop).
+	 * Char-based algorithms (NW, SW) take the fast path with hoisted scoring
+	 * parameters; positional-similarity algorithms (CSR) keep the polymorphic
+	 * per-cell hook. Both paths share {@link #charSimilarity} semantics.
+	 */
+	protected double[][] computeScoreData(double initRow, double initColumn, double penalty) {
+		String firstStr = getTheFirst();
+		String secondStr = getTheSecond();
+		int n = firstStr.length();
+		int m = secondStr.length();
+		double[][] data = new double[n + 1][m + 1];
+		for (int i = 0; i <= n; i++) {
+			data[i][0] = initRow * i;
+		}
+		for (int j = 0; j <= m; j++) {
+			data[0][j] = initColumn * j;
+		}
+		if (isPositionalSimilarity()) {
+			for (int i = 1; i <= n; i++) {
+				for (int j = 1; j <= m; j++) {
+					double match = data[i - 1][j - 1] + this.getSimilarity(i - 1, j - 1);
+					double insert = data[i][j - 1] + penalty;
+					double delete = data[i - 1][j] + penalty;
+					data[i][j] = getMax(match, delete, insert);
+				}
+			}
+			return data;
+		}
+		char[] a = firstStr.toCharArray();
+		char[] b = secondStr.toCharArray();
+		char gap = getGapCharacter();
+		double matchScore = getMatch();
+		double mismatchScore = getMismatch();
+		Set<Character> special = getSpecialChars();
+		double factor = getSimilarityFactor();
+		for (int i = 1; i <= n; i++) {
+			char x = a[i - 1];
+			for (int j = 1; j <= m; j++) {
+				double sim = charSimilarity(x, b[j - 1], gap, matchScore, mismatchScore, penalty, special, factor);
+				double match = data[i - 1][j - 1] + sim;
+				double insert = data[i][j - 1] + penalty;
+				double delete = data[i - 1][j] + penalty;
+				data[i][j] = clampScore(Math.max(match, Math.max(delete, insert)));
+			}
+		}
+		return data;
+	}
+
+	/**
+	 * True when the similarity depends on the cell position (e.g. the CSR
+	 * contiguity reward), forcing the generic DP path.
+	 */
+	protected boolean isPositionalSimilarity() {
+		return false;
+	}
+
+	/** Hook to clamp DP cells (SmithWaterman clamps to zero). */
+	protected double clampScore(double value) {
+		return value;
+	}
+
+	/**
+	 * Single source of truth for char-based similarity: match (with the
+	 * special-char factor), mismatch, or gap penalty. Static and side-effect
+	 * free so the DP fast path can inline it.
+	 */
+	protected static double charSimilarity(char x, char y, char gap, double match, double mismatch, double penalty,
+			Set<Character> specialChars, double factor) {
+		if (x == y && x != gap) {
+			if (specialChars != null && !specialChars.isEmpty() && specialChars.contains(x)) {
+				return match * factor;
+			}
+			return match;
+		}
+		if (x != gap && y != gap) {
+			return mismatch;
+		}
+		return penalty;
+	}
+
+	/** Raw DP data, building the matrix through the subclass hook if needed. */
+	protected double[][] getScoreData() {
+		if (scoreData == null) {
+			scoreData = getScoreMatrix().getData();
+		}
+		return scoreData;
+	}
+
+	/** The cached raw data without building anything (null when absent). */
+	protected double[][] peekScoreData() {
+		return scoreData;
+	}
+
+	/**
+	 * Builds the raw DP data WITHOUT the RealMatrix wrapper: the selection
+	 * path (alignmentScore) never needs the wrapper, so it skips that
+	 * allocation and the virtual getScoreMatrix() chain.
+	 */
+	protected double[][] buildScoreData(double initRow, double initColumn, double penalty) {
+		scoreMatrix = null;
+		scoreData = computeScoreData(initRow, initColumn, penalty);
+		return scoreData;
 	}
 
 	/**
@@ -268,21 +374,8 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 
 	protected double getSimilarity(int firstChar, int secondChar, double match, double mismatch, double penalty,
 			Set<Character> specialChars, double factor) {
-		if (this.isMatch(firstChar, secondChar)) {
-			return match(firstChar, secondChar, match, factor, specialChars);
-		} else if (this.isMismatch(firstChar, secondChar))
-			return mismatch;
-		else
-			return penalty;
-	}
-
-	private boolean isMatch(int i, int j) {
-		return getTheFirst().charAt(i) == getTheSecond().charAt(j) && getTheFirst().charAt(i) != this.getGapCharacter();
-	}
-
-	private boolean isMismatch(int i, int j) {
-		return getTheFirst().charAt(i) != getTheSecond().charAt(j) && getTheFirst().charAt(i) != this.getGapCharacter()
-				&& getTheSecond().charAt(j) != this.getGapCharacter();
+		return charSimilarity(getTheFirst().charAt(firstChar), getTheSecond().charAt(secondChar), getGapCharacter(),
+				match, mismatch, penalty, specialChars, factor);
 	}
 
 	/**
@@ -343,17 +436,6 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	/**
 	 * Determines if a characters is special or not.
 	 */
-	private boolean isSpecialChar(char theChar, Set<Character> specialChars) {
-		if (specialChars == null) return false;
-		return specialChars.contains(theChar);
-	}
-
-	private double match(int first, int second, double match, double factor, Set<Character> specialChars) {
-		if (isSpecialChar(getTheFirst().charAt(first), specialChars))
-			return factor * match;
-		else return match;
-	}
-
 	/**
 	 * Set the alphabet
 	 * 
@@ -400,6 +482,18 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	 */
 	public void setScoreMatrix(RealMatrix scoreMatrix) {
 		this.scoreMatrix = scoreMatrix;
+		this.scoreData = null;
+	}
+
+	/** The cached matrix without building it (null when absent). */
+	protected RealMatrix peekScoreMatrix() {
+		return scoreMatrix;
+	}
+
+	/** Invalidates the cached matrix and its raw data. */
+	protected void clearScoreMatrix() {
+		this.scoreMatrix = null;
+		this.scoreData = null;
 	}
 
 	/**
@@ -440,7 +534,7 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 			result = alignRandomlyAllThePairOfSequence(sequences);
 			break;
 		default:
-			logger.error("This case is not implemented !");
+			throw new IllegalArgumentException("Unknown alignment function: " + functionName);
 		}
 
 		return result;

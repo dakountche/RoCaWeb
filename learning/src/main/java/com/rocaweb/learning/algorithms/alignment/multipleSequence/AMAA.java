@@ -18,13 +18,10 @@
 package com.rocaweb.learning.algorithms.alignment.multipleSequence;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import com.rocaweb.learning.algorithms.alignment.pair.NeedlemanWunsch;
 import com.rocaweb.learning.parameters.MultipleAlignmentParameters;
 import com.rocaweb.learning.utils.LearningUtils;
@@ -124,32 +121,21 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 
 	private static final int FIRST = 0;
 
-	/** Store the already aligned sequences. */
-	private transient ArrayList<StringBuffer> alreadyAligned = null;
-
-	/** Source sequence */
-	private transient String source = null;
-
-	/** Target sequence */
-	private transient String target = null;
-
-	/** Result of the alignment for the source sequence */
-	private transient StringBuffer alignedSource = null;
-
-	/** Result of the alignment for the target sequence */
-	private transient StringBuffer alignedTarget = null;
-
-	/** Utility set used to filter the sequences */
-	private transient Set<String> filteringSet = null;
-
 	/**
-	 * Candidate sequence to pad. If a padding is necessary. It can be source or
-	 * target
+	 * Mutable state of ONE amaa() run, local to the call: the algorithm instance
+	 * itself stays stateless and re-entrant (the previous eight transient fields
+	 * made concurrent reuse unsafe and leaked state between iterations).
 	 */
-	private transient String sequenceToPadd = null;
-
-	/** The original sequence. Can be source of target */
-	private transient String originalalignedSequence = null;
+	private static final class AlignmentState {
+		/** Aligned library rows, insertion-ordered (single source of truth). */
+		final LinkedHashSet<String> rows = new LinkedHashSet<>();
+		/** The library row chosen as alignment partner, before alignment. */
+		String originalRow = "";
+		String alignedSource = "";
+		String alignedTarget = "";
+		/** Candidate row whose new gaps must be padded into the other rows. */
+		String sequenceToPad = "";
+	}
 
 	/**
 	 * Constructor
@@ -183,204 +169,154 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 
 	/**
 	 * Align all of the sequences according to the algorithm described above.
-	 * 
+	 *
+	 * <p>
+	 * Implementation notes (roadmap batch 6a):
+	 * <ul>
+	 * <li>duplicate inputs are removed up front (the result is a set; identical
+	 * values produce identical rows, so duplicates only waste O(n^2) work);</li>
+	 * <li>candidate selection uses the DP-only {@code alignmentScore}; the full
+	 * traceback is computed for the winner only;</li>
+	 * <li>tie-break is uniform: strictly greater score wins, so among equal
+	 * scores the FIRST candidate (insertion order) is kept;</li>
+	 * <li>all-gap columns are stripped in a single pass (the previous loop
+	 * skipped consecutive gap columns).</li>
+	 * </ul>
+	 *
 	 * @param inputsequences
 	 *            the list of all the sequences.
 	 * @return a set of the aligned sequences.
 	 */
 	public Set<String> amaa(final List<String> inputsequences) {
 		// Unify mixed separator characters (e.g. '-' and '_') before aligning.
-		this.setSequences(Lists.newArrayList(getPreprocessing().normalizeSeparators(inputsequences)));
-		if (sequences.size() == 1) {
-			return Sets.newHashSet(sequences);
+		List<String> normalized = getPreprocessing().normalizeSeparators(inputsequences);
+		List<String> remaining = new ArrayList<>(new LinkedHashSet<>(normalized));
+		this.setSequences(remaining);
+		if (remaining.size() <= 1) {
+			return new LinkedHashSet<>(remaining);
 		}
-		initialize(sequences);
-		while (!getSequences().isEmpty()) {
-			String sequence = getSequences().remove(FIRST);
-			determineTheBestAlignmentFromTheAlreadyAlignedSequencesFor(sequence);
-			paddTheOtherSequences();
-			filterTheAlignedSequences();
+
+		NeedlemanWunsch aligner = getPairAlignmentAlgorithm();
+		AlignmentState state = new AlignmentState();
+		initialize(state, remaining, aligner);
+		while (!remaining.isEmpty()) {
+			String sequence = remaining.remove(FIRST);
+			determineTheBestAlignment(state, sequence, aligner);
+			padTheOtherSequences(state, aligner.getGapCharacter());
 		}
-		return removeEmptyColunms(filteringSet);
+		return LearningUtils.stripAllGapColumns(state.rows, aligner.getGapCharacter());
 	}
 
 	/**
-	 * Remove duplicated elements
+	 * Selects the best initial pair (DP scores only), aligns it, and removes the
+	 * two sequences from the remaining input.
 	 */
-	private void filterTheAlignedSequences() {
-		filteringSet.clear();
-		for (StringBuffer rchaine : alreadyAligned) {
-			filteringSet.add(rchaine.toString());
+	private void initialize(AlignmentState state, List<String> remaining, NeedlemanWunsch aligner) {
+		double max = Double.NEGATIVE_INFINITY;
+		String bestA = null;
+		String bestB = null;
+		for (int i = 0; i < remaining.size() - 1; i++) {
+			for (int j = i + 1; j < remaining.size(); j++) {
+				double score = aligner.alignmentScore(remaining.get(i), remaining.get(j));
+				if (score > max) {
+					max = score;
+					bestA = remaining.get(i);
+					bestB = remaining.get(j);
+				}
+			}
+		}
+		List<String> alignment = aligner.align(bestA, bestB);
+		state.alignedSource = alignment.get(0);
+		state.alignedTarget = alignment.get(1);
+		state.rows.add(state.alignedSource);
+		state.rows.add(state.alignedTarget);
+		remaining.remove(bestA);
+		remaining.remove(bestB);
+	}
+
+	/**
+	 * Compute the best alignment for a given sequence against the library rows.
+	 * Selection is DP-only; the traceback runs for the winning row only.
+	 *
+	 * @param state the run state.
+	 * @param sequence the candidate sequence.
+	 * @param aligner the pair alignment algorithm.
+	 */
+	private void determineTheBestAlignment(AlignmentState state, String sequence, NeedlemanWunsch aligner) {
+		double max = Double.NEGATIVE_INFINITY;
+		String bestRow = null;
+		for (String row : state.rows) {
+			double score = aligner.alignmentScore(sequence, row);
+			if (score > max) {
+				max = score;
+				bestRow = row;
+			}
+		}
+		if (bestRow == null) {
+			// empty library: the sequence stands alone
+			state.rows.add(sequence);
+			state.originalRow = "";
+			state.sequenceToPad = "";
+			return;
+		}
+
+		List<String> alignment = aligner.align(sequence, bestRow);
+		state.originalRow = bestRow;
+		state.alignedSource = alignment.get(0);
+		state.alignedTarget = alignment.get(1);
+		state.rows.remove(bestRow);
+		state.rows.add(state.alignedSource);
+		state.rows.add(state.alignedTarget);
+
+		if (state.rows.contains(state.alignedTarget)) {
+			state.sequenceToPad = state.alignedTarget;
+		} else if (state.rows.contains(state.alignedSource)) {
+			state.sequenceToPad = state.alignedSource;
+		} else {
+			state.sequenceToPad = "";
 		}
 	}
 
 	/**
-	 * Pad the sequences if necessary. This method is used when certain aligned
-	 * sequences does not have the same size as the longest aligned sequence.
+	 * Pad the sequences if necessary: when the winning alignment introduced new
+	 * gaps, the other rows receive the same number of gap characters at the
+	 * corresponding positions.
 	 */
-	private void paddTheOtherSequences() {
-		if (!sequenceToPadd.isEmpty() && !sequenceToPadd.equals(originalalignedSequence.toString())) {
-			int numberOfPads = 0;
-			for (StringBuffer alignedSequence : alreadyAligned) {
-				numberOfPads = Math.abs(sequenceToPadd.length() - originalalignedSequence.length());
-				if (alignedSequence.length() < sequenceToPadd.length()) {
-					for (int i = 0; i < sequenceToPadd.length(); i++) {
-						if (i < originalalignedSequence.length()) {
-							if (originalalignedSequence.charAt(i) != sequenceToPadd.charAt(i)
-									&& sequenceToPadd.charAt(i) == getPairAlignmentAlgorithm().getGapCharacter()
-									&& numberOfPads > 0) {
-								alignedSequence.insert(i, getPairAlignmentAlgorithm().getGapCharacter());
-								numberOfPads--;
-
-							}
-							// Insert the padding at the end.
-						} else {
-							if (numberOfPads > 0) {
-								alignedSequence.insert(i, getPairAlignmentAlgorithm().getGapCharacter());
-								numberOfPads--;
-							}
-						}
+	private void padTheOtherSequences(AlignmentState state, char gapCharacter) {
+		String toPad = state.sequenceToPad;
+		String original = state.originalRow;
+		if (toPad.isEmpty() || toPad.equals(original)) {
+			return;
+		}
+		// hoisted: the pad count is the same for every row
+		int numberOfPads = Math.abs(toPad.length() - original.length());
+		if (numberOfPads == 0) {
+			return;
+		}
+		LinkedHashSet<String> padded = new LinkedHashSet<>();
+		for (String row : state.rows) {
+			if (row.length() >= toPad.length()) {
+				padded.add(row);
+				continue;
+			}
+			StringBuilder sb = new StringBuilder(row);
+			int pads = numberOfPads;
+			for (int i = 0; i < toPad.length() && pads > 0; i++) {
+				if (i < original.length()) {
+					if (original.charAt(i) != toPad.charAt(i) && toPad.charAt(i) == gapCharacter) {
+						sb.insert(i, gapCharacter);
+						pads--;
 					}
+				} else {
+					// Insert the padding at the end.
+					sb.insert(i, gapCharacter);
+					pads--;
 				}
 			}
+			padded.add(sb.toString());
 		}
-	}
-
-	/**
-	 * Remove columns where there is only gap characters.
-	 * 
-	 * @param filteredSequences the aligned sequences.
-	 * @return filter clean aligned sequences.
-	 */
-	private Set<String> removeEmptyColunms(Set<String> filteredSequences) {
-
-		List<String> copyOfFS = Lists.newArrayList(filteredSequences);
-		List<HashMap<Character, Integer>> maps = LearningUtils.fillMap(copyOfFS);
-		List<StringBuffer> stringBuffers = Lists.newArrayList();
-		for (String s : copyOfFS)
-			stringBuffers.add(new StringBuffer(s));
-		for (int i = 0; i < maps.size(); i++) {
-			if (maps.get(i).keySet().size() == 1
-					&& maps.get(i).keySet().contains(getPairAlignmentAlgorithm().getGapCharacter())) {
-
-				remove(stringBuffers, i);
-				copyOfFS = stringBufferToString(stringBuffers);
-				maps = LearningUtils.fillMap(copyOfFS);
-			}
-		}
-		return Sets.newHashSet(copyOfFS);
-	}
-
-	private List<String> stringBufferToString(List<StringBuffer> source) {
-		List<String> target = Lists.newArrayList();
-		for (StringBuffer sb : source)
-			target.add(sb.toString());
-		return target;
-	}
-
-	
-	private void remove(List<StringBuffer> alreadyAligned, int i) {
-		for (StringBuffer sb : alreadyAligned) {
-			logger.trace("Char about to be removed " + sb.charAt(i));
-			sb.deleteCharAt(i);
-		}
-	}
-
-	/**
-	 * Compute the best alignment for a given sequence.
-	 * 
-	 * @param sequence the candidate sequence
-	 */
-	private void determineTheBestAlignmentFromTheAlreadyAlignedSequencesFor(String sequence) {
-		double max = Integer.MIN_VALUE;
-
-		for (int k = 0; k < alreadyAligned.size(); k++) {
-			// String element = alreadyAligned.get(k).toString();
-			List<String> alignment = getPairAlignmentAlgorithm().align(sequence, alreadyAligned.get(k).toString());
-			// Deterministic tie-break: strictly greater score wins, so among
-			// equal-scoring candidates the earliest one is kept (the previous
-			// "<=" made the winner depend on iteration order of equal scores).
-			if ((!alignment.get(0).toString().equals(alignment.get(1).toString()))
-					&& max < getPairAlignmentAlgorithm().getScore(alignment.get(0), alignment.get(1))) {
-				max = getPairAlignmentAlgorithm().getScore(alignment.get(0), alignment.get(1));
-				originalalignedSequence = alreadyAligned.get(k).toString();
-				alignedSource = new StringBuffer(alignment.get(0));
-				alignedTarget = new StringBuffer(alignment.get(1));
-			}
-		}
-
-		filteringSet.remove(originalalignedSequence);
-		filteringSet.add(alignedSource.toString());
-		filteringSet.add(alignedTarget.toString());
-		alreadyAligned.clear();
-		for (String stre : filteringSet)
-			alreadyAligned.add(new StringBuffer(stre));
-
-		if (filteringSet.contains(alignedTarget.toString()))
-			sequenceToPadd = alignedTarget.toString();
-		else if (filteringSet.contains(alignedSource.toString()))
-			sequenceToPadd = alignedSource.toString();
-
-	}
-
-	private void initialize(List<String> sequences) {
-		alreadyAligned = new ArrayList<StringBuffer>();
-		source = null;
-		target = null;
-		alignedSource = null;
-		alignedTarget = null;
-		filteringSet = new HashSet<String>();
-		sequenceToPadd = "";
-		originalalignedSequence = "";
-
-		this.setSequences(sequences);
-		alignAllTheSequencesAndSearchTheMaxScore(getSequences());
-		removeAlignedSequences(getSequences());
-
-		alreadyAligned.add(alignedSource);
-		alreadyAligned.add(alignedTarget);
-		filteringSet.add(alignedSource.toString());
-		filteringSet.add(alignedTarget.toString());
-	}
-
-	/**
-	 * Determine the best alignment for initialized <code>alignedSource</code>.
-	 * 
-	 * @param sequences
-	 *            the sequences to be aligned.
-	 */
-	private void alignAllTheSequencesAndSearchTheMaxScore(List<String> sequences) {
-		double max = Integer.MIN_VALUE;
-		for (int i = 0; i < sequences.size() - 1; i++) {
-			for (int j = i + 1; j < sequences.size(); j++) {
-
-				List<String> result = getPairAlignmentAlgorithm().align(sequences.get(i), sequences.get(j));
-
-				// Search the max alignment
-				if (max <= getPairAlignmentAlgorithm().getScore(result.get(0), result.get(1))) {
-					source = sequences.get(i);
-					target = sequences.get(j);
-					max = getPairAlignmentAlgorithm().getScore(result.get(0), result.get(1));
-					alignedSource = new StringBuffer(result.get(0));
-					alignedTarget = new StringBuffer(result.get(1));
-
-				}
-			}
-		}
-
-	}
-
-	/**
-	 * Remove the two sequences which were selected for the alignment.
-	 * 
-	 * @param sequences
-	 *            the original list of sequences.
-	 */
-	private void removeAlignedSequences(List<String> sequences) {
-		if (source != null && target != null) {
-			sequences.remove(source);
-			sequences.remove(target);
-		}
+		state.rows.clear();
+		state.rows.addAll(padded);
 	}
 
 	@Override

@@ -18,6 +18,7 @@ package com.rocaweb.learning.utils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -153,6 +154,47 @@ public final class LearningUtils {
 		result.add(alignedStrings.getLeft().toString());
 		result.add(alignedStrings.getRight().toString());
 		return result;
+	}
+
+	/**
+	 * Removes the columns made only of gap characters, in a single O(rows*width)
+	 * pass. Replaces the previous remove-and-recompute loop, which skipped
+	 * consecutive all-gap columns (the index advanced past the column that
+	 * shifted into the removed position).
+	 *
+	 * @param rows
+	 *            aligned rows of equal width.
+	 * @param gapCharacter
+	 *            the alignment gap character.
+	 * @return the rows without all-gap columns, in iteration order.
+	 */
+	public static Set<String> stripAllGapColumns(Set<String> rows, char gapCharacter) {
+		Set<String> out = new LinkedHashSet<>();
+		if (rows.isEmpty()) {
+			return out;
+		}
+		int width = rows.iterator().next().length();
+		boolean[] keep = new boolean[width];
+		for (int c = 0; c < width; c++) {
+			boolean allGap = true;
+			for (String row : rows) {
+				if (row.charAt(c) != gapCharacter) {
+					allGap = false;
+					break;
+				}
+			}
+			keep[c] = !allGap;
+		}
+		for (String row : rows) {
+			StringBuilder sb = new StringBuilder(width);
+			for (int c = 0; c < width; c++) {
+				if (keep[c]) {
+					sb.append(row.charAt(c));
+				}
+			}
+			out.add(sb.toString());
+		}
+		return out;
 	}
 
 }

@@ -47,6 +47,16 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	/** The pair of alignment sequences */
 	private ExtendedCharSequence[] sequences = null;
 	private Array2DRowRealMatrix contiguityMatrix = null;
+	private transient double[][] contiguityData = null;
+
+	@Override
+	protected void clearScoreMatrix() {
+		super.clearScoreMatrix();
+		// the contiguity matrix depends on the pair: invalidate it too,
+		// otherwise a reused instance rewards against the previous pair
+		contiguityMatrix = null;
+		contiguityData = null;
+	}
 
 	/**
 	 * The default constructor with default value from the paper.
@@ -90,7 +100,10 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	 * @return the contiguity reward
 	 */
 	private double substringReward(int posi, int posj) {
-		double length = getContiguityMatrix().getEntry(posi, posj);
+		if (contiguityData == null) {
+			getContiguityMatrix();
+		}
+		double length = contiguityData[posi][posj];
 		// Reward only contiguous substrings: a zero-length contiguity must add
 		// nothing. The previous unconditional 3*(length-1) penalized every
 		// non-contiguous cell by -3 and distorted all scores/alignments.
@@ -106,18 +119,20 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	public Array2DRowRealMatrix getContiguityMatrix() {
 
 		if (contiguityMatrix == null) {
-			contiguityMatrix = new Array2DRowRealMatrix(getTheFirst().length(), getTheSecond().length());
-
-
-			for (int i = 1; i < getTheFirst().length(); i++) {
-				for (int j = 1; j < getTheSecond().length(); j++) {
-					if (getTheFirst().charAt(i) == getTheSecond().charAt(j)
-							&& getTheFirst().charAt(i) != this.getGapCharacter())
-						contiguityMatrix.setEntry(i, j, contiguityMatrix.getEntry(i - 1, j - 1) + 1);
+			String first = getTheFirst();
+			String second = getTheSecond();
+			char gap = getGapCharacter();
+			double[][] data = new double[first.length()][second.length()];
+			for (int i = 1; i < first.length(); i++) {
+				for (int j = 1; j < second.length(); j++) {
+					if (first.charAt(i) == second.charAt(j) && first.charAt(i) != gap) {
+						data[i][j] = data[i - 1][j - 1] + 1;
+					}
 				}
 			}
+			contiguityData = data;
+			contiguityMatrix = new Array2DRowRealMatrix(data, false);
 		}
-		// logger.info(contiguityMatrix);
 		return contiguityMatrix;
 	}
 
@@ -142,6 +157,12 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 			sequences[1] = new ExtendedCharSequence("");
 		}
 		return sequences;
+	}
+
+	@Override
+	protected boolean isPositionalSimilarity() {
+		// the contiguity reward depends on the cell position: generic DP path
+		return true;
 	}
 
 	@Override

@@ -59,26 +59,30 @@ public class SmithWaterman extends NeedlemanWunsch {
 	 * @return aligned locally aligned sequences
 	 */
 	private List<String> sw() {
-		double max = this.getScoreMatrix().getEntry(0, 0);
+		double[][] matrix = getScoreData();
+		double max = matrix[0][0];
 		int posmin = 0;
 		int posmax = 0;
 
-		for (int i = 0; i < this.getScoreMatrix().getRowDimension(); i++) {
-			for (int j = 0; j < this.getScoreMatrix().getColumnDimension(); j++) {
-				if (max <= this.getScoreMatrix().getEntry(i, j)) {
-					max = this.getScoreMatrix().getEntry(i, j);
+		for (int i = 0; i < matrix.length; i++) {
+			for (int j = 0; j < matrix[i].length; j++) {
+				if (max <= matrix[i][j]) {
+					max = matrix[i][j];
 					posmin = i;
 					posmax = j;
 				}
 
 			}
 		}
-		logger.info(posmin + "," + posmax);
+		logger.trace(posmin + "," + posmax);
 		return this.nw(posmin, posmax);
 	}
 
 	@Override
 	public List<String> align(String firstSequence, String secondSequence) {
+		// clear the cached matrix: reusing an instance for a new pair must
+		// rebuild the DP (previously the stale matrix of the last pair was used)
+		clearScoreMatrix();
 		this.setPairOfSequence(Pair.of(firstSequence, secondSequence));
 		return sw();
 
@@ -94,6 +98,11 @@ public class SmithWaterman extends NeedlemanWunsch {
 	public double getMax(double match, double delete, double insert) {
 		double max = super.getMax(match, delete, insert);
 		return Math.max(max, 0);
+	}
+
+	@Override
+	protected double clampScore(double value) {
+		return Math.max(value, 0);
 	}
 
 	@Override
