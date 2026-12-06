@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 740" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#444"/>
+    </marker>
+    <marker id="arrd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#888"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="740" fill="#ffffff"/>
+  <text x="40" y="30" font-size="20" font-weight="bold" fill="#222">RoCaWeb detection phase (agent request path)</text>
+
+  <!-- Request -->
+  <rect x="390" y="40" width="300" height="50" rx="8" fill="#eef9" stroke="#5b8dd9" stroke-width="1.5"/>
+  <text x="540" y="62" font-size="14" font-weight="bold" text-anchor="middle" fill="#1c3f7c">HTTP request</text>
+  <text x="540" y="80" font-size="12" text-anchor="middle" fill="#333">headers · ARGS · body</text>
+
+  <!-- Agent -->
+  <rect x="330" y="110" width="420" height="56" rx="8" fill="#e8f0fe" stroke="#3465a4" stroke-width="2"/>
+  <text x="540" y="133" font-size="14" font-weight="bold" text-anchor="middle" fill="#1c3f7c">Agent: Apache 2.4 + ModSecurity 2.9</text>
+  <text x="540" y="152" font-size="12" text-anchor="middle" fill="#333">reverse proxy in front of Juice Shop / WebGoat</text>
+
+  <!-- Phase 1 -->
+  <rect x="330" y="190" width="420" height="46" rx="8" fill="#e8f0fe" stroke="#3465a4" stroke-width="1.5"/>
+  <text x="540" y="210" font-size="13" font-weight="bold" text-anchor="middle" fill="#1c3f7c">Phase 1 — request headers</text>
+  <text x="540" y="227" font-size="12" text-anchor="middle" fill="#333">OWASP CRS 3 rules</text>
+
+  <!-- Phase 2 -->
+  <rect x="330" y="266" width="420" height="46" rx="8" fill="#e8f0fe" stroke="#3465a4" stroke-width="1.5"/>
+  <text x="540" y="286" font-size="13" font-weight="bold" text-anchor="middle" fill="#1c3f7c">Phase 2 — ARGS parsed</text>
+  <text x="540" y="303" font-size="12" text-anchor="middle" fill="#333">CRS inbound anomaly scoring</text>
+
+  <!-- Contract chain -->
+  <rect x="330" y="342" width="420" height="86" rx="8" fill="#e6f4ea" stroke="#2e7d32" stroke-width="2"/>
+  <text x="540" y="364" font-size="13" font-weight="bold" text-anchor="middle" fill="#1b5e20">RoCaWeb contract chain (learned rules)</text>
+  <text x="540" y="383" font-size="12" text-anchor="middle" fill="#222">SecRule sets TX.mean / std / threshold / name</text>
+  <text x="540" y="400" font-size="12" text-anchor="middle" fill="#222">SecRuleScript → Lua validator: Chebychev length,</text>
+  <text x="540" y="417" font-size="12" text-anchor="middle" fill="#222">character distribution, tokens, trie</text>
+
+  <!-- Decision: fits contract? -->
+  <polygon points="540,450 650,490 540,530 430,490" fill="#fff9c4" stroke="#f9a825" stroke-width="1.8"/>
+  <text x="540" y="486" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#7a5c00">value fits</text>
+  <text x="540" y="502" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#7a5c00">contract?</text>
+
+  <!-- Allow path -->
+  <rect x="110" y="465" width="190" height="50" rx="8" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="205" y="486" font-size="13" font-weight="bold" text-anchor="middle" fill="#1b5e20">Allow</text>
+  <text x="205" y="503" font-size="12" text-anchor="middle" fill="#333">forward to backend</text>
+  <rect x="110" y="560" width="190" height="50" rx="8" fill="#f4f4f4" stroke="#777" stroke-width="1.5"/>
+  <text x="205" y="581" font-size="13" font-weight="bold" text-anchor="middle" fill="#333">Juice Shop / WebGoat</text>
+  <text x="205" y="598" font-size="12" text-anchor="middle" fill="#333">response inspected (phases 3–4)</text>
+
+  <!-- Mode decision -->
+  <polygon points="860,450 970,490 860,530 750,490" fill="#fff9c4" stroke="#f9a825" stroke-width="1.8"/>
+  <text x="860" y="486" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#7a5c00">SEC_RULE_</text>
+  <text x="860" y="502" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#7a5c00">ENGINE?</text>
+
+  <rect x="700" y="580" width="190" height="50" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="1.5"/>
+  <text x="795" y="601" font-size="13" font-weight="bold" text-anchor="middle" fill="#8a4b00">DetectionOnly</text>
+  <text x="795" y="618" font-size="12" text-anchor="middle" fill="#333">log alert, pass request</text>
+
+  <rect x="900" y="580" width="140" height="50" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+  <text x="970" y="601" font-size="13" font-weight="bold" text-anchor="middle" fill="#b71c1c">On</text>
+  <text x="970" y="618" font-size="12" text-anchor="middle" fill="#333">deny with 406</text>
+
+  <!-- Audit + observability -->
+  <rect x="390" y="660" width="300" height="50" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="1.5"/>
+  <text x="540" y="681" font-size="13" font-weight="bold" text-anchor="middle" fill="#8a4b00">modsec_alert.log (audit)</text>
+  <text x="540" y="698" font-size="12" text-anchor="middle" fill="#333">relevant events, native format</text>
+
+  <rect x="760" y="660" width="300" height="50" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="1.5"/>
+  <text x="910" y="681" font-size="13" font-weight="bold" text-anchor="middle" fill="#8a4b00">Logstash → OpenSearch</text>
+  <text x="910" y="698" font-size="12" text-anchor="middle" fill="#333">Dashboards / Web UI data source</text>
+
+  <!-- Flows -->
+  <line x1="540" y1="90" x2="540" y2="108" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="540" y1="166" x2="540" y2="188" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="540" y1="236" x2="540" y2="264" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="540" y1="312" x2="540" y2="340" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="540" y1="428" x2="540" y2="448" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <line x1="430" y1="490" x2="302" y2="490" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="366" y="482" font-size="11.5" text-anchor="middle" fill="#2e7d32">fits</text>
+  <line x1="650" y1="490" x2="748" y2="490" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="699" y="482" font-size="11.5" text-anchor="middle" fill="#c62828">deviates</text>
+
+  <line x1="205" y1="515" x2="205" y2="558" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <polyline points="110,585 60,585 60,65 388,65" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrd)"/>
+  <text x="54" y="330" font-size="11" fill="#777" transform="rotate(-90 54 330)" text-anchor="middle">response to client</text>
+
+  <line x1="820" y1="515" x2="795" y2="578" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="900" y1="515" x2="960" y2="578" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <polyline points="795,630 795,645 540,645 540,658" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <polyline points="970,630 970,645 620,645 620,658" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="690" y1="685" x2="758" y2="685" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <polyline points="1060,685 1055,685 1055,385 752,385" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrd)"/>
+  <text x="1049" y="540" font-size="11" fill="#777" transform="rotate(-90 1049 540)" text-anchor="middle">alert review → relearning (manual today)</text>
+
+  <text x="40" y="730" font-size="11.5" fill="#666">CRS can also deny at phase 2 when the inbound anomaly score exceeds its threshold; phases 3–4 inspect responses. Contract rules run in phase 2 (ARGS).</text>
+</svg>

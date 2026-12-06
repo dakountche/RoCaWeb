@@ -91,9 +91,10 @@ RoCaWeb has three modules:
 * **Agent** (Apache + ModSecurity 2.9 + OWASP CRS 3) — reverse proxy enforcing
   the learned contracts through small Lua validators (`SecRuleScript`).
 
-![RoCaWeb architecture](./documentation/images/rocaweb-archi.png)
+![RoCaWeb architecture](./documentation/images/rocaweb-archi.svg)
 
-*(Figure shows the original Hackazon demo; the stack now ships OWASP Juice Shop.)*
+*(Editable SVG source: `documentation/images/rocaweb-archi.svg`; the 2015 PNG
+figures remain in the same folder as historical artifacts.)*
 
 <a name="learning-workflow"></a>
 ### Learning workflow
@@ -140,7 +141,7 @@ parameters are loaded into `TX.*` variables and a Lua validator
 (`validation/src/main/lua/`) decides whether the incoming parameter value fits
 the contract. OWASP CRS runs alongside for generic attack coverage.
 
-![Detection phase](./documentation/images/detection.png)
+![Detection phase](./documentation/images/detection.svg)
 
 The engine mode is switchable at runtime (see [Configuration](#configuration)):
 `DetectionOnly` (IDS-like, default for demos) or `On` (IPS-like, blocks with 406).
