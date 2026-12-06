@@ -12,7 +12,7 @@ COPY learning ./learning
 RUN mvn -B -q install -DskipTests
 
 # 2. Stage the Play application with sbt (consumes the local Maven repo).
-FROM sbtscala/scala-sbt:eclipse-temurin-25.0.5.1_2_1.13.1_3.3.9 AS sbt
+FROM sbtscala/scala-sbt:eclipse-temurin-27.0.1.0_2.x AS sbt
 WORKDIR /src/webui
 COPY --from=maven /root/.m2 /root/.m2
 COPY webui/build.sbt ./
