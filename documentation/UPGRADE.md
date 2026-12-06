@@ -1,5 +1,4 @@
 ROADMAP STATUS (2026-12-06): Phases 0-5, follow-up batches 1-4 (security/correctness, science fixes, evaluation harness, BS5+CSP nonces) and the learning-module TODO phases A-D executed and verified. Open follow-ups:
-- Relearn demo contract profiles per application (the shipped demo profile is internally inconsistent: regex min length 28 vs length mean 7.87).
 - Property-based alignment invariant tests; extend the harness to the token/quality families.
 - Dead-code cleanup (e.g. CommonConfiguration.getModSecurityInstallDir, unused since the Coraza migration).
 - SRI for any future CDN-hosted assets; tighten CSP frame-src.
@@ -172,7 +171,7 @@ VERIFIED live (docker build + reverse proxy in front of a backend):
 - DetectionOnly mode: abnormal-length ps → 200 AND audit log records rule id:51 with the Chebychev value (detection without blocking).
 - Apache master+workers run as www-data; CRS 3.3 loaded alongside contract rules.
 [ ] Phase 4b (deferred): Coraza (Go) + OWASP CRS 4 or ModSecurity v3; port the 4 Lua validators (70–213 lines each, thin m.getvar/m.getvars/m.log API) to Go custom operators or a scoring sidecar; update ModSecurityFormat.java (SecRuleScript → operator syntax); then retire ModSecurity 2.9 (EOL upstream).
-Note: the demo learned profile is internally inconsistent (character-class regex minimum length 28 vs length model mean 7.87), so every ps value violates at least one rule — fine for a blocking demo, but real profiles should be relearned per application.
+Note: the demo learned profile was historically internally inconsistent (character-class regex minimum length 28 vs length model mean 7.87). RESOLVED (2026-12-06): the profile is regenerated from a documented corpus (docker/agent-coraza/training/, parameters email/password/q) by DemoProfileGenerator via `make demo-rules`; every contract is verified to accept its own training values, regexes are anchored like ModSecurityFormat's, and the ICD rule is emitted only with full training coverage (skipped for high-entropy passwords). Live smoke: normal traffic logs nothing; over-long/padded/SQLi values fire the expected contracts.
 
 Phase 5 — ELK/OpenSearch, Compose, CI — DONE (2026-12-06)
 [x] Licensing decision: ELK replaced by OpenSearch 2.19.8 + OpenSearch Dashboards 2.19.7 (Apache-2.0), keeping the GPLv3 project license-clean. Logstash 7.10.2-oss (last Apache-2.0 Logstash) + logstash-output-opensearch plugin.
