@@ -212,6 +212,32 @@ class AlignmentRegressionTest {
 		}
 	}
 
+	@Test
+	void parallelScoringMatchesSequential() {
+		Random random = new Random(31);
+		String[] alphabets = { "abc", "abcdefghijklmnopqrstuvwxyz0123456789" };
+		for (String alphabet : alphabets) {
+			for (int t = 0; t < 3; t++) {
+				List<String> input = new ArrayList<>();
+				for (int i = 0; i < 40; i++) {
+					StringBuilder sb = new StringBuilder();
+					int len = 4 + random.nextInt(8);
+					for (int j = 0; j < len; j++) {
+						sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+					}
+					input.add(sb.toString());
+				}
+				Set<String> sequential = newAMAA(newNW(1, -1, -2)).process(new ArrayList<>(input));
+				NeedlemanWunsch nw = newNW(1, -1, -2);
+				MultipleAlignmentParameters mp = new MultipleAlignmentParameters();
+				mp.setPairAlignmentAlgorithm(nw);
+				mp.setParallelism(4);
+				Set<String> parallel = new AMAA(nw, mp).process(new ArrayList<>(input));
+				assertEquals(sequential, parallel, "parallel scoring must not change the alignment");
+			}
+		}
+	}
+
 	private String word(Random random, int len) {
 		StringBuilder sb = new StringBuilder(len);
 		for (int i = 0; i < len; i++) {

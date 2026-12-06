@@ -18,11 +18,15 @@
 package com.rocaweb.learning.algorithms.alignment.multipleSequence;
 
 import java.util.ArrayList;
+import java.util.concurrent.Callable;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import com.rocaweb.learning.algorithms.alignment.pair.NeedlemanWunsch;
+import com.rocaweb.learning.concurrent.FixedPoolLearningExecutor;
+import com.rocaweb.learning.concurrent.LearningExecutor;
+import com.rocaweb.learning.parameters.AlignmentAParameters;
 import com.rocaweb.learning.parameters.MultipleAlignmentParameters;
 import com.rocaweb.learning.utils.LearningUtils;
 
@@ -198,31 +202,134 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 
 		NeedlemanWunsch aligner = getPairAlignmentAlgorithm();
 		AlignmentState state = new AlignmentState();
-		initialize(state, remaining, aligner);
-		while (!remaining.isEmpty()) {
-			String sequence = remaining.remove(FIRST);
-			determineTheBestAlignment(state, sequence, aligner);
-			padTheOtherSequences(state, aligner.getGapCharacter());
+		// A10: optional parallel pair scoring (default parallelism=1 keeps the
+		// historical sequential path). Results merge in task order, so the
+		// output is identical for any parallelism.
+		int parallelism = getParameters().getParallelism();
+		FixedPoolLearningExecutor executor = parallelism > 1 ? new FixedPoolLearningExecutor(parallelism) : null;
+		try {
+			initialize(state, remaining, aligner, executor, parallelism);
+			while (!remaining.isEmpty()) {
+				String sequence = remaining.remove(FIRST);
+				determineTheBestAlignment(state, sequence, aligner, executor, parallelism);
+				padTheOtherSequences(state, aligner.getGapCharacter());
+			}
+		} finally {
+			if (executor != null) {
+				executor.close();
+			}
 		}
 		return LearningUtils.stripAllGapColumns(state.rows, aligner.getGapCharacter());
+	}
+
+	/** Below this batch size the pool overhead outweighs the scoring gain. */
+	private static final int PARALLEL_THRESHOLD = 32;
+
+	/**
+	 * Scores the given pairs in order. With an executor and a large enough
+	 * batch, each pair is scored on its own aligner copy (the aligner carries
+	 * mutable pair/matrix state); the ordered merge keeps selection
+	 * deterministic. A memo cache was evaluated and rejected: within one run
+	 * every scored pair is distinct (library rows evolve each iteration), so
+	 * the only repeated pair is the winner's, already covered by the matrix
+	 * reuse in NeedlemanWunsch.align.
+	 */
+	private double[] scorePairs(List<String[]> pairs, NeedlemanWunsch aligner, LearningExecutor executor,
+			int parallelism) {
+		double[] scores = new double[pairs.size()];
+		if (executor == null || pairs.size() < PARALLEL_THRESHOLD) {
+			for (int k = 0; k < pairs.size(); k++) {
+				scores[k] = aligner.alignmentScore(pairs.get(k)[0], pairs.get(k)[1]);
+			}
+			return scores;
+		}
+		// Chunked scoring: one aligner copy and one task per chunk. Per-pair
+		// tasks were measured 3-5x SLOWER than sequential (a ~5us scoring job
+		// cannot amortize FutureTask/queue/boxing overhead); contiguous chunks
+		// merged in order keep the result identical to the sequential path.
+		int nChunks = Math.min(parallelism, pairs.size());
+		List<NeedlemanWunsch> copies = new ArrayList<>(nChunks);
+		for (int c = 0; c < nChunks; c++) {
+			NeedlemanWunsch copy = scoringCopy(aligner);
+			if (copy == null) {
+				// cannot isolate instances: stay correct, score sequentially
+				for (int j = 0; j < pairs.size(); j++) {
+					scores[j] = aligner.alignmentScore(pairs.get(j)[0], pairs.get(j)[1]);
+				}
+				return scores;
+			}
+			copies.add(copy);
+		}
+		List<Callable<double[]>> tasks = new ArrayList<>(nChunks);
+		for (int c = 0; c < nChunks; c++) {
+			final int lo = (int) ((long) c * pairs.size() / nChunks);
+			final int hi = (int) ((long) (c + 1) * pairs.size() / nChunks);
+			final NeedlemanWunsch copy = copies.get(c);
+			tasks.add(() -> {
+				double[] chunk = new double[hi - lo];
+				for (int k = lo; k < hi; k++) {
+					chunk[k - lo] = copy.alignmentScore(pairs.get(k)[0], pairs.get(k)[1]);
+				}
+				return chunk;
+			});
+		}
+		try {
+			int offset = 0;
+			for (double[] chunk : executor.invokeAll(tasks)) {
+				System.arraycopy(chunk, 0, scores, offset, chunk.length);
+				offset += chunk.length;
+			}
+			return scores;
+		} catch (Exception e) {
+			throw new IllegalStateException("Parallel alignment scoring failed", e);
+		}
+	}
+
+	/**
+	 * Fresh aligner instance with a copy of the scoring parameters (the
+	 * parameters carry the mutable pair of sequences). Null when the aligner
+	 * cannot be instantiated reflectively.
+	 */
+	private NeedlemanWunsch scoringCopy(NeedlemanWunsch template) {
+		try {
+			NeedlemanWunsch copy = template.getClass().getDeclaredConstructor().newInstance();
+			AlignmentAParameters src = template.getParameters();
+			AlignmentAParameters params = new AlignmentAParameters();
+			params.setMatch(src.getMatch());
+			params.setMismatch(src.getMismatch());
+			params.setPenalty(src.getPenalty());
+			params.setGapCharacter(src.getGapCharacter());
+			params.setSimilarityFactor(src.getSimilarityFactor());
+			params.setFunctionName(src.getFunctionName());
+			params.getSpecialChars().addAll(src.getSpecialChars());
+			copy.setParameters(params);
+			return copy;
+		} catch (ReflectiveOperationException e) {
+			return null;
+		}
 	}
 
 	/**
 	 * Selects the best initial pair (DP scores only), aligns it, and removes the
 	 * two sequences from the remaining input.
 	 */
-	private void initialize(AlignmentState state, List<String> remaining, NeedlemanWunsch aligner) {
+	private void initialize(AlignmentState state, List<String> remaining, NeedlemanWunsch aligner,
+			LearningExecutor executor, int parallelism) {
+		List<String[]> pairs = new ArrayList<>();
+		for (int i = 0; i < remaining.size() - 1; i++) {
+			for (int j = i + 1; j < remaining.size(); j++) {
+				pairs.add(new String[] { remaining.get(i), remaining.get(j) });
+			}
+		}
+		double[] scores = scorePairs(pairs, aligner, executor, parallelism);
 		double max = Double.NEGATIVE_INFINITY;
 		String bestA = null;
 		String bestB = null;
-		for (int i = 0; i < remaining.size() - 1; i++) {
-			for (int j = i + 1; j < remaining.size(); j++) {
-				double score = aligner.alignmentScore(remaining.get(i), remaining.get(j));
-				if (score > max) {
-					max = score;
-					bestA = remaining.get(i);
-					bestB = remaining.get(j);
-				}
+		for (int k = 0; k < pairs.size(); k++) {
+			if (scores[k] > max) {
+				max = scores[k];
+				bestA = pairs.get(k)[0];
+				bestB = pairs.get(k)[1];
 			}
 		}
 		List<String> alignment = aligner.align(bestA, bestB);
@@ -242,14 +349,19 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 	 * @param sequence the candidate sequence.
 	 * @param aligner the pair alignment algorithm.
 	 */
-	private void determineTheBestAlignment(AlignmentState state, String sequence, NeedlemanWunsch aligner) {
+	private void determineTheBestAlignment(AlignmentState state, String sequence, NeedlemanWunsch aligner,
+			LearningExecutor executor, int parallelism) {
+		List<String[]> pairs = new ArrayList<>();
+		for (String row : state.rows) {
+			pairs.add(new String[] { sequence, row });
+		}
+		double[] scores = scorePairs(pairs, aligner, executor, parallelism);
 		double max = Double.NEGATIVE_INFINITY;
 		String bestRow = null;
-		for (String row : state.rows) {
-			double score = aligner.alignmentScore(sequence, row);
-			if (score > max) {
-				max = score;
-				bestRow = row;
+		for (int k = 0; k < pairs.size(); k++) {
+			if (scores[k] > max) {
+				max = scores[k];
+				bestRow = pairs.get(k)[1];
 			}
 		}
 		if (bestRow == null) {
