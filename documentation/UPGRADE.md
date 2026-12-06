@@ -1,7 +1,6 @@
-ROADMAP STATUS (2026-12-06): Phases 0-5, follow-up batches 1-4 (security/correctness, science fixes, evaluation harness, BS5+CSP nonces) and the learning-module TODO phases A-D executed and verified. Open follow-ups:
-- Property-based alignment invariant tests; extend the harness to the token/quality families.
-- Dead-code cleanup (e.g. CommonConfiguration.getModSecurityInstallDir, unused since the Coraza migration).
+ROADMAP STATUS (2026-12-06): Phases 0-5, follow-up batches 1-5 and the learning-module TODO phases A-D executed and verified. Open follow-ups:
 - SRI for any future CDN-hosted assets; tighten CSP frame-src.
+- Review the remaining stale dependabot branches (ES client 9.5.7, logstash 9.5.7, temurin-27, sbt 2.x, maven-minor-patch group): all superseded by deliberate decisions, safe to close.
 
 Follow-up batch 1 — security & correctness quick wins — DONE (2026-12-06)
 [x] XXE hardening: new com.rocaweb.commons.utils.SecureXml (disallow-doctype-decl + external entities off) wired into PDMLReader (JDOM SAXBuilder + SAXParserFactory), XMLConfigurator (hardened DocumentBuilder via configuration2 setDocumentBuilder), PDMLTinyChecker (SchemaFactory/Validator ACCESS_EXTERNAL_* blocked). The shared static SAXBuilder cache (not thread-safe) replaced by per-call hardened builders.
@@ -23,7 +22,16 @@ Root causes found (code bugs, not just stale tests):
 [x] XML/JSON equivalence tests compared an NW-specific example (nw.json, casse=true) against the XML default config; added overridable getXmlJsonConfig() so the equivalence check uses default.json (the true mirror) while algorithm-specific tests keep nw.json.
 [x] New scientific invariants: CSR alignment equal-length/gap-stripping invariants, independent score recomputation (match/mismatch/gap + 3*(L-1) per contiguous-run cell), and a book-parameter test proving the contiguous "two" substring is aligned and rewarded when gaps pay.
 VERIFIED: Java suite 106 tests / 0 failures / 0 errors; webui suite 33/33.
-REMAINING (group 2 follow-up): property-based alignment tests, relearning demo profiles per application. (The reproducible evaluation harness shipped in follow-up batch 3 and was extended in learning phases C-D.)
+REMAINING (group 2 follow-up): none — property-based alignment tests and demo-profile relearning shipped in follow-up batch 5; the reproducible evaluation harness shipped in follow-up batch 3 and was extended in learning phases C-D and batch 5.
+
+Follow-up batch 5 — learning follow-ups closed — DONE (2026-12-06), commits 57c0dff / e6fcc50 / 4ac9e6d / 33fc237 + cleanup
+[x] Demo contract profiles relearned from a documented corpus (docker/agent-coraza/training/, parameters email/password/q) via DemoProfileGenerator + `make demo-rules`; contracts verified to accept their own training values; regexes anchored; ICD emitted only with full training coverage. Live smoke: normal traffic logs nothing; anomalies fire the expected contracts (see the Phase 4b note).
+[x] Two correctness bugs found by the relearn and fixed: (1) separator normalization treated every non-alphanumeric as interchangeable ('@' became '.' in emails, regex coverage 0/40) — now restricted to an equivalence class (default '-'/'_'), structural separators preserved; (2) learned length threshold margin was on the wrong side of the validate inequality (×1.1 rejected the longest training values) — now ×0.9, coverage 40/40; LengthUtils shared-static race removed.
+[x] Property-based alignment invariant tests: AlignmentPropertyTest, ~1500 seeded generative cases — NW equal-length/gap-stripping/independent score recomputation/symmetry/determinism/gap-free self-alignment across 4 scoring parameter sets; AMAA input coverage and determinism on random sets.
+[x] Harness extended to the quality-3sigma and tokens-membership families (mirroring the Go rocawebQuality/rocawebTokens operators); all 6 gated families precision/recall/F1 = 1.0.
+[x] Dead code removed: CommonConfiguration.DEFAULT_MODSECURITY_RULES_DIR + getModSecurityInstallDir (Lua era, zero usages), SmartContract (empty toLua stub, zero usages); ElasticLogSource comment updated to the Native/Coraza audit-format lineage.
+[x] Stale dependabot branch deleted: origin/dependabot/maven/org.apache.logging.log4j-log4j-api-2.15.0 (pom at 2.26.1).
+VERIFIED (2026-12-06): Java suite 165 tests / 0 failures; webui suite 33/33; live agent smoke with the relearned profile.
 
 Learning-module TODO phases A-D — DONE (2026-12-06), commits 9a0ddf3 / 670fa0c / 1b91514 + phase D
 Phase A — stubs & correctness:

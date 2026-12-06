@@ -54,13 +54,6 @@ public final class CommonConfiguration {
 	
 	public static String FILE_SEPARATOR = System.getProperty("file.separator");
 
-
-	/**
-	 * Directory where the Lua files are stored. These files contain the algorithms
-	 * used to extend Modsecurity.
-	 */
-	public static String DEFAULT_MODSECURITY_RULES_DIR = "/opt/validation/";
-    
 	/**
 	 * The encoding used in this project
 	 */
@@ -109,10 +102,6 @@ public final class CommonConfiguration {
 		if (INSTANCE == null)
 			INSTANCE = new CommonConfiguration();
 		return INSTANCE;
-	}
-
-	public String getModSecurityInstallDir() {
-		return DEFAULT_MODSECURITY_RULES_DIR;
 	}
 
 	/**

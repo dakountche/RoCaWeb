@@ -53,7 +53,8 @@ public class ElasticLogSource implements LogSource {
 	private static final String MODSEC_ES_PREFIX = "rawSection";
 
 	/**
-	 * ModSecurity 2.x audit log entries always begin with the header part.
+	 * Native-format audit log entries (ModSecurity 2.x lineage, as emitted by
+	 * the Coraza agent) always begin with the header part.
 	 *
 	 * @see https://github.com/SpiderLabs/ModSecurity/wiki/ModSecurity-2-Data-Formats#audit-log-header-a
 	 */
