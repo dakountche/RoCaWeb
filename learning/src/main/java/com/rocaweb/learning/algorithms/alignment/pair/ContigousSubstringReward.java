@@ -25,8 +25,8 @@ import com.rocaweb.learning.data.alignment.ExtendedCharSequence;
 import com.rocaweb.learning.data.alignment.ExtendedCharacter;
 import com.rocaweb.learning.rules.Regex;
 
-import org.apache.commons.math3.linear.RealMatrix;
-import org.apache.commons.math3.linear.Array2DRowRealMatrix;
+import org.hipparchus.linear.RealMatrix;
+import org.hipparchus.linear.Array2DRowRealMatrix;
 
 /**
  * Contiguous Substring Reward (CSR) is a variant of the Needleman Wunsch

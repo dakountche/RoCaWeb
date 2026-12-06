@@ -21,7 +21,7 @@ import java.util.List;
 
 import org.apache.commons.lang3.tuple.Pair;
 
-import org.apache.commons.math3.linear.RealMatrix;
+import org.hipparchus.linear.RealMatrix;
 
 /**
  * Implementations of the Smith-Waterman algorithm.

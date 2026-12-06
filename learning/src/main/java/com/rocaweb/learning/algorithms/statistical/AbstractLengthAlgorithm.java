@@ -27,8 +27,8 @@ import com.rocaweb.learning.parameters.AbstractAlgorithmParameters;
 import com.rocaweb.learning.parameters.AttributeLengthParameters;
 import com.rocaweb.learning.parameters.DefaultLearningAParameters;
 
-import org.apache.commons.math3.stat.StatUtils;
-import org.apache.commons.math3.util.ResizableDoubleArray;
+import org.hipparchus.stat.StatUtils;
+import org.hipparchus.util.ResizableDoubleArray;
 
 /**
  * @author Djibrilla Amadou Kountche

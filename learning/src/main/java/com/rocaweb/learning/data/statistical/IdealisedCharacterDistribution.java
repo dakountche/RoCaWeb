@@ -19,8 +19,8 @@ package com.rocaweb.learning.data.statistical;
 import java.util.List;
 import java.util.Locale;
 
-import org.apache.commons.math3.stat.Frequency;
-import org.apache.commons.math3.stat.inference.TestUtils;
+import org.hipparchus.stat.Frequency;
+import org.hipparchus.stat.inference.InferenceTestUtils;
 
 import com.rocaweb.learning.exceptions.CharacterDistribitonSizeException;
 import com.rocaweb.learning.validation.statistical.ChiSquare;
@@ -161,7 +161,7 @@ public final class IdealisedCharacterDistribution extends AbstractDistribution {
 			expected = this.getLengths(expected, multi);
 			observed = this.getLengths(observed, multi);
 
-			return TestUtils.chiSquareTest(expected, ChiSquare.getLong(observed), this.getAlpha());
+			return InferenceTestUtils.chiSquareTest(expected, ChiSquare.getLong(observed), this.getAlpha());
 		} catch (Exception e) {
 			logger.error(e.getMessage());
 			return false;

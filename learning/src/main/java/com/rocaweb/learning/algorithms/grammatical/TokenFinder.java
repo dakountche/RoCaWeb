@@ -26,9 +26,9 @@ import com.google.common.collect.Lists;
 import com.rocaweb.learning.rules.Contract;
 import com.rocaweb.learning.rules.Tokens;
 
-import org.apache.commons.math3.stat.StatUtils;
-import org.apache.commons.math3.stat.correlation.PearsonsCorrelation;
-import org.apache.commons.math3.util.ResizableDoubleArray;
+import org.hipparchus.stat.StatUtils;
+import org.hipparchus.stat.correlation.PearsonsCorrelation;
+import org.hipparchus.util.ResizableDoubleArray;
 
 /**
  * Implementation of the Token finder algorithm

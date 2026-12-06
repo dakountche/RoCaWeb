@@ -31,8 +31,8 @@ import com.rocaweb.learning.parameters.DefaultLearningAParameters;
 import com.rocaweb.learning.rules.Contract;
 import com.rocaweb.learning.rules.RawContract;
 
-import org.apache.commons.math3.linear.RealMatrix;
-import org.apache.commons.math3.linear.Array2DRowRealMatrix;
+import org.hipparchus.linear.RealMatrix;
+import org.hipparchus.linear.Array2DRowRealMatrix;
 
 /**
  * The <code> AbstractPairAlignmentAlgorithm </code> class summaries all the

@@ -25,8 +25,8 @@ import org.apache.commons.lang3.tuple.Pair;
 import com.rocaweb.learning.data.alignment.PairAlignment;
 import com.rocaweb.learning.utils.LearningUtils;
 
-import org.apache.commons.math3.linear.RealVector;
-import org.apache.commons.math3.linear.RealMatrix;
+import org.hipparchus.linear.RealVector;
+import org.hipparchus.linear.RealMatrix;
 
 /**
  * Implementation of the Needleman-Wunsch algorithm.

@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.validation.statistical;
 
-import org.apache.commons.math3.stat.inference.TestUtils;
+import org.hipparchus.stat.inference.InferenceTestUtils;
 
 /**
  * Determines the KHI square test.
@@ -30,12 +30,12 @@ public class ChiSquare {
 
 	public static double chiSquareTest(double[] expected, double[] observed) {
 
-		return TestUtils.chiSquareTest(expected, getLong(observed));
+		return InferenceTestUtils.chiSquareTest(expected, getLong(observed));
 	}
 
 	public static double chiSquare(double[] expected, double[] observed) {
 
-		return TestUtils.chiSquare(expected, getLong(observed));
+		return InferenceTestUtils.chiSquare(expected, getLong(observed));
 	}
 
 	public static long[] getLong(double[] observed) {

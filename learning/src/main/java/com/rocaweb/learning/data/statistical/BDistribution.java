@@ -22,7 +22,7 @@ package com.rocaweb.learning.data.statistical;
 import java.util.List;
 import java.util.Locale;
 
-import org.apache.commons.math3.stat.descriptive.rank.Percentile;
+import org.hipparchus.stat.descriptive.rank.Percentile;
 
 /**
  * 

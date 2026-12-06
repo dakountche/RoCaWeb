@@ -38,7 +38,7 @@ import com.rocaweb.learning.evaluation.StatisticalContractBasedClassifier;
 import com.rocaweb.learning.input.Preprocessing;
 import com.rocaweb.learning.rules.Regex;
 
-import org.apache.commons.math3.random.RandomDataGenerator;
+import org.hipparchus.random.RandomDataGenerator;
 
 /**
  * This class contains the experimentations the FNSS 2015 conference.

@@ -23,7 +23,7 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import com.rocaweb.commons.configuration.IConfiguration;
 
-import org.apache.commons.math3.random.RandomDataGenerator;
+import org.hipparchus.random.RandomDataGenerator;
 
 /**
  * This class summarize all the parameters of a pair alignment algorithm.

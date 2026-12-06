@@ -22,9 +22,9 @@ package com.rocaweb.learning.data.statistical;
 import java.util.List;
 import java.util.Locale;
 
-import org.apache.commons.math3.random.EmpiricalDistribution;
-import org.apache.commons.math3.stat.Frequency;
-import org.apache.commons.math3.stat.inference.TestUtils;
+import org.hipparchus.stat.fitting.EmpiricalDistribution;
+import org.hipparchus.stat.Frequency;
+import org.hipparchus.stat.inference.KolmogorovSmirnovTest;
 
 /**
  * @author Djibrilla Amadou Kountche
@@ -57,7 +57,7 @@ public class KSDistribution extends AbstractDistribution {
 		Frequency f = CharacterDistribution.createFrequency(sequence);
 		double[] value = CharacterDistribution.getArraytValues(f);
 
-		return TestUtils.kolmogorovSmirnovTest(getDistribution(), value, 0.05);
+		return new KolmogorovSmirnovTest().kolmogorovSmirnovTest(getDistribution(), value, 0.05);
 	}
 
 	@Override
