@@ -55,7 +55,6 @@ import com.rocaweb.commons.handlers.GenericHandler;
 public class PDMLReader extends AbstractXPathParser {
 
 	static Logger logger = LogManager.getLogger(PDMLReader.class);
-	private static SAXBuilder saxbuilder = null;
 
 	public static void preparePDML(File file, String outfile) {
 		Document document = readDocument(file);
@@ -151,11 +150,9 @@ public class PDMLReader extends AbstractXPathParser {
 	}
 
 	private static SAXBuilder getSaxBuilder() {
-
-		if (saxbuilder == null) {
-			saxbuilder = new SAXBuilder();
-		}
-		return saxbuilder;
+		// New hardened builder per call: SAXBuilder is not thread-safe and the
+		// previous static cache was shared across concurrent parses.
+		return com.rocaweb.commons.utils.SecureXml.secureSaxBuilder();
 	}
 
 	public static Document readDocument(File file) {
@@ -248,7 +245,7 @@ public class PDMLReader extends AbstractXPathParser {
 	
 	
 	 static SAXParser getParser() throws ParserConfigurationException, SAXException {
-		SAXParserFactory factory = SAXParserFactory.newInstance();
+		SAXParserFactory factory = com.rocaweb.commons.utils.SecureXml.secureSaxParserFactory();
 		return factory.newSAXParser();
 	}
 

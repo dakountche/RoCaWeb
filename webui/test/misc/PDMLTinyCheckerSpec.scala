@@ -24,5 +24,8 @@ class PDMLTinyCheckerSpec extends PlaySpec {
     "reject a missing file" in {
       PDMLTinyChecker.isPDML(resource("does-not-exist.pdml")) mustBe false
     }
+    "reject an XXE payload" in {
+      PDMLTinyChecker.isPDML(resource("xxe.pdml")) mustBe false
+    }
   }
 }

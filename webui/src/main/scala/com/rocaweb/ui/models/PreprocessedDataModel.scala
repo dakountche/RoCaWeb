@@ -61,8 +61,8 @@ class PreprocessedDataModel @Inject() (configuration: play.api.Configuration) ex
   }
 
   def removePreprocessed(file: String): Unit = {
-
-    var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("clusterized/" + file)
+    val safe = com.rocaweb.ui.misc.SafePaths.requireFileName(file)
+    var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("clusterized/" + safe)
     fo.delete(new FileTypeSelector(FileType.FILE))
     fo.delete(new FileTypeSelector(FileType.FOLDER))
     fo.delete()

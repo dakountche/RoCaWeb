@@ -44,6 +44,9 @@ class RocawebController @Inject() (var cc: ControllerComponents, var configurati
 
   val rocawebConfigInstance: RocawebConfiguration = new RocawebConfiguration(config)
 
+  // Reload persisted profiles once per application (idempotent).
+  ProfileModel.init(rocawebConfigInstance.rocawebworkingdir)
+
   var learningmodel = new LearningModel(config)
 
   var esmodel = new ESModel(config)

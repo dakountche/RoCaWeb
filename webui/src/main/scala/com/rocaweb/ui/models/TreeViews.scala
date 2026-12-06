@@ -39,12 +39,12 @@ class TreeViews @Inject() (configuration: play.api.Configuration) extends Rocawe
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
 
-  var fo: FileObject = null
+  private var fo: FileObject = null
 
-  def importNewTreeView(file: String) = {
-
+  def importNewTreeView(file: String): Unit = synchronized {
+    val safe = com.rocaweb.ui.misc.SafePaths.requireFileName(file)
     if (fo != null) { fo.close() }
-    var path: String = rocaweb.getAbsolutepath(clusteringdir + file)
+    var path: String = rocaweb.getAbsolutepath(clusteringdir + safe)
 
     fo = FSManager.resolveFile(path)
   }
@@ -56,14 +56,11 @@ class TreeViews @Inject() (configuration: play.api.Configuration) extends Rocawe
     message
   }
 
-  def getInputDataTreeView(url: String): String = {
-    //Make the http get
+  def getInputDataTreeView(url: String): String = synchronized {
     var json = ""
     if (fo != null) {
-
       json = FSManager.printInputDataNodeToJson(fo);
     }
-
     json
   }
 
@@ -73,16 +70,15 @@ class TreeViews @Inject() (configuration: play.api.Configuration) extends Rocawe
     return "{}"
   }
 
-  def getNodeContent(path: String): String = {
-    var answer = ""
+  def getNodeContent(path: String): String = synchronized {
+    val safe = com.rocaweb.ui.misc.SafePaths.requireSafeRelative(path)
+    if (fo == null) { throw new IllegalStateException("No tree view imported") }
 
     logger.debug(FSManager.getURL(fo).toString())
-    var file: FileObject = FSManager.resolveFromBase(fo, "." + path)
+    var file: FileObject = FSManager.resolveFromBase(fo, "." + safe)
     logger.debug(FSManager.getURL(file).getPath)
 
-    answer = FSManager.read(file)
-
-    answer
+    FSManager.read(file)
   }
 
 }

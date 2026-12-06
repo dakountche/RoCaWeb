@@ -19,7 +19,6 @@ package com.rocaweb.commons.configuration;
 import java.util.List;
 
 import org.apache.commons.configuration2.HierarchicalConfiguration;
-import org.apache.commons.configuration2.builder.fluent.Configurations;
 import org.apache.commons.configuration2.ex.ConfigurationException;
 
 import com.google.common.collect.Lists;
@@ -53,7 +52,19 @@ public class XMLConfigurator implements IConfiguration {
 	 * @throws ConfigurationException
 	 */
 	public XMLConfigurator(String configFileName) throws ConfigurationException {
-		setXmlConfig(new Configurations().xml(configFileName));
+		try {
+			// Hardened DocumentBuilder: configuration files are parsed with
+			// DOCTYPEs and external entities disabled (XXE protection).
+			javax.xml.parsers.DocumentBuilder documentBuilder = com.rocaweb.commons.utils.SecureXml
+					.secureDocumentBuilderFactory().newDocumentBuilder();
+			org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder<org.apache.commons.configuration2.XMLConfiguration> builder = new org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder<>(
+					org.apache.commons.configuration2.XMLConfiguration.class)
+							.configure(new org.apache.commons.configuration2.builder.fluent.Parameters().xml()
+									.setFileName(configFileName).setDocumentBuilder(documentBuilder));
+			setXmlConfig(builder.getConfiguration());
+		} catch (javax.xml.parsers.ParserConfigurationException e) {
+			throw new ConfigurationException(e);
+		}
 	}
 
 

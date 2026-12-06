@@ -49,10 +49,16 @@ class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends Ro
       throw new NotPDMLException("Invalid pdml file")
     }
 
-    val newFileName = (new SimpleDateFormat("yyyy-MM-dd-hh.mm.ss.S_").format(Calendar.getInstance().getTime())) + filename
+    // Client-supplied names may contain directories: keep only the base name.
+    val safeName = com.rocaweb.ui.misc.SafePaths.requireFileName(filename)
+    // DateTimeFormatter is thread-safe (SimpleDateFormat was not); HH = 24h.
+    val stamp = java.time.LocalDateTime.now()
+      .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd-HH.mm.ss.S_"))
+    val newFileName = stamp + safeName
 
-    val bresult = content.renameTo(new File(s"" + pdmldir + "/" + newFileName))
-    if (!bresult) throw new Error("other filesystem exceptions")
+    // Files.move works across filesystems; renameTo silently failed there.
+    java.nio.file.Files.move(content.toPath, new File(pdmldir + "/" + newFileName).toPath,
+      java.nio.file.StandardCopyOption.REPLACE_EXISTING)
 
     logger.info(s"moved $filename to " + pdmldir + "/" + newFileName)
   }
@@ -95,8 +101,8 @@ class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends Ro
   }
 
   def removeInput(file: String): Unit = {
-
-    var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("pdml/" + file)
+    val safe = com.rocaweb.ui.misc.SafePaths.requireFileName(file)
+    var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("pdml/" + safe)
     fo.delete()
     logger.info(s"removing input data $file")
   }

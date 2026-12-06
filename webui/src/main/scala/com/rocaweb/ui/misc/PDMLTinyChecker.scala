@@ -40,8 +40,10 @@ object PDMLTinyChecker {
     val schemaLang = "http://www.w3.org/2001/XMLSchema"
     Try {
       val factory = SchemaFactory.newInstance(schemaLang)
+      com.rocaweb.commons.utils.SecureXml.harden(factory)
       val schema = factory.newSchema(new StreamSource(new java.io.StringReader(xsdFile)))
       val validator = schema.newValidator()
+      com.rocaweb.commons.utils.SecureXml.harden(validator)
       validator.validate(new StreamSource(xmlFile))
       true
     }.getOrElse(false)

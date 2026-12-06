@@ -37,4 +37,12 @@ class PDMLCrudModelSpec extends PlaySpec with GuiceOneAppPerSuite {
       }
     }
   }
+
+  "PDMLCrudModel.removeInput" should {
+    "reject path traversal" in {
+      a[MalformedParameterException] mustBe thrownBy {
+        model.removeInput("../../etc/passwd")
+      }
+    }
+  }
 }

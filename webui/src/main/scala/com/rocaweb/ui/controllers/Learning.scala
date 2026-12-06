@@ -42,7 +42,12 @@ import org.apache.commons.vfs2.FileObject;
 import scala.jdk.CollectionConverters._
 import com.rocaweb.commons.utils.Utils
 
-class Learning @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+class Learning @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env) {
+
+  // Learning jobs are CPU-bound: run them off the request threads. The UI
+  // polls /learning/jobs for status (running / finish / error).
+  private val jobExecutor = java.util.concurrent.Executors.newFixedThreadPool(2)
+  lifecycle.addStopHook(() => scala.concurrent.Future.successful(jobExecutor.shutdown()))
 
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
@@ -87,7 +92,20 @@ class Learning @Inject() (cc: ControllerComponents, config: play.api.Configurati
 
     var algoconfig = scala.io.Source.fromFile(algoconfpath, encoding).mkString
 
-    launchBackEndJob(id, algoconfig, node, input)
+    val jobId = id
+    val nodeParam = node
+    val inputParam = input
+    jobExecutor.submit(new Runnable {
+      override def run(): Unit = {
+        try {
+          launchBackEndJob(jobId, algoconfig, nodeParam, inputParam)
+        } catch {
+          case e: Throwable =>
+            logger.error(s"Learning job $jobId failed: ${e.getMessage}")
+            learningmodel.failJob(jobId, String.valueOf(e.getMessage))
+        }
+      }
+    })
 
     Ok(Json.toJson(true)).as(JSON)
   }
