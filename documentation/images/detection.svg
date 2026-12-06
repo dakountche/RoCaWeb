@@ -18,7 +18,7 @@
 
   <!-- Agent -->
   <rect x="330" y="110" width="420" height="56" rx="8" fill="#e8f0fe" stroke="#3465a4" stroke-width="2"/>
-  <text x="540" y="133" font-size="14" font-weight="bold" text-anchor="middle" fill="#1c3f7c">Agent: Apache 2.4 + ModSecurity 2.9</text>
+  <text x="540" y="133" font-size="14" font-weight="bold" text-anchor="middle" fill="#1c3f7c">Agent: Coraza WAF (Go reverse proxy)</text>
   <text x="540" y="152" font-size="12" text-anchor="middle" fill="#333">reverse proxy in front of Juice Shop / WebGoat</text>
 
   <!-- Phase 1 -->
@@ -35,7 +35,7 @@
   <rect x="330" y="342" width="420" height="86" rx="8" fill="#e6f4ea" stroke="#2e7d32" stroke-width="2"/>
   <text x="540" y="364" font-size="13" font-weight="bold" text-anchor="middle" fill="#1b5e20">RoCaWeb contract chain (learned rules)</text>
   <text x="540" y="383" font-size="12" text-anchor="middle" fill="#222">SecRule sets TX.mean / std / threshold / name</text>
-  <text x="540" y="400" font-size="12" text-anchor="middle" fill="#222">SecRuleScript → Lua validator: Chebychev length,</text>
+  <text x="540" y="400" font-size="12" text-anchor="middle" fill="#222">custom operator → Go validator: Chebychev length,</text>
   <text x="540" y="417" font-size="12" text-anchor="middle" fill="#222">character distribution, tokens, trie</text>
 
   <!-- Decision: fits contract? -->

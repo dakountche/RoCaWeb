@@ -96,15 +96,15 @@ services:
       start_period: 20s
 
   agent-juiceshop:
-    build: ./agent
+    build: ./agent-coraza
     image: rocaweb-agent
     container_name: agent-juiceshop
+    user: "33:33"
     environment:
       - SEC_RULE_ENGINE=${SEC_RULE_ENGINE:-DetectionOnly}
+      - BACKEND_URL=http://juiceshop:3000
     volumes:
-      - ./agent/apache2:/etc/apache2
-      - ./agent/rules:/opt/rocaweb/rules
-      - ../validation/src/main/lua:/opt/validation
+      - ./agent-coraza/rules:/opt/rocaweb/rules:ro
       - ./var/log/apache2:/var/log/apache2
     ports:
       - "80:8080"
@@ -114,6 +114,12 @@ services:
     depends_on:
       juiceshop:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/agent", "-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   webgoat:
     image: webgoat/webgoat:v2026.5
@@ -129,17 +135,16 @@ services:
       start_period: 40s
 
   agent-webgoat:
-    build: ./agent
+    build: ./agent-coraza
     image: rocaweb-agent
     container_name: agent-webgoat
     profiles: ["webgoat"]
+    user: "33:33"
     environment:
       - SEC_RULE_ENGINE=${SEC_RULE_ENGINE:-DetectionOnly}
+      - BACKEND_URL=http://webgoat:8080
     volumes:
-      - ./agent/apache2:/etc/apache2
-      - ./webgoat/waf-config:/etc/apache2/sites-available
-      - ./agent/rules:/opt/rocaweb/rules
-      - ../validation/src/main/lua:/opt/validation
+      - ./agent-coraza/rules:/opt/rocaweb/rules:ro
       - ./var/log/apache2:/var/log/apache2
     ports:
       - "8080:8080"
@@ -149,6 +154,12 @@ services:
     depends_on:
       webgoat:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/agent", "-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   webui:
     build:

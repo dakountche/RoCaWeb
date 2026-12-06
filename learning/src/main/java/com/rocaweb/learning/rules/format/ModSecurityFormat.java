@@ -27,7 +27,6 @@ import org.apache.commons.vfs2.FileType;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.Sets;
-import com.rocaweb.commons.configuration.CommonConfiguration;
 import com.rocaweb.commons.fs.FSManager;
 import com.rocaweb.learning.rules.Contract;
 import com.rocaweb.learning.rules.Statistic;
@@ -179,8 +178,7 @@ public final class ModSecurityFormat extends Format {
 			rule = toMs(rule) + ",chain,setvar:TX.name=" + file;
 			operator = "@ge";
 			operand = "1";
-			chainedMsRule.append("\nSecRuleScript " + CommonConfiguration.getInstance().getModSecurityInstallDir()
-					+ algorithmName.toLowerCase() + ".lua");
+			chainedMsRule.append("\nSecRule ARGS \"@" + operatorFor(algorithmName) + "\" \"phase:2\"");
 			actions = rule + "," + actions;
 
 		} else {
@@ -209,6 +207,26 @@ public final class ModSecurityFormat extends Format {
 	@Override
 	public boolean isGrouped() {
 		return grouped;
+	}
+
+	/**
+	 * Maps a learning algorithm to its Coraza custom operator (Phase 4b: the
+	 * Lua SecRuleScript validators were ported to Go operators in
+	 * docker/agent-coraza/operators.go).
+	 */
+	private static String operatorFor(String algorithmName) {
+		switch (algorithmName.toLowerCase()) {
+		case "attributelength":
+			return "rocawebLength";
+		case "attributecharacterdistribution":
+			return "rocawebCharDist";
+		case "qualitycontrol":
+			return "rocawebQuality";
+		case "tokenfinder":
+			return "rocawebTokens";
+		default:
+			throw new IllegalArgumentException("No Coraza operator for algorithm: " + algorithmName);
+		}
 	}
 
 }

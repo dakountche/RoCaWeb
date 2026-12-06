@@ -1,5 +1,0 @@
-# Depends: unique_id
-LoadFile libxml2.so.2
-# Lua comes from the distro liblua (mod_security2 dependency); the old
-# Torch/LuaJIT LoadFile path was removed in Phase 4a.
-LoadModule security2_module /usr/lib/apache2/modules/mod_security2.so

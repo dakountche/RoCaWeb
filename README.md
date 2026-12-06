@@ -88,8 +88,9 @@ RoCaWeb has three modules:
   machine-learning algorithms; emits ModSecurity rules.
 * **Web UI** (Scala 3.3 / Play 3.0) — drives the whole learning pipeline and
   manages profiles/rules.
-* **Agent** (Apache + ModSecurity 2.9 + OWASP CRS 3) — reverse proxy enforcing
-  the learned contracts through small Lua validators (`SecRuleScript`).
+* **Agent** (Coraza WAF + OWASP CRS 4, Go reverse proxy) — enforcing the
+  learned contracts through custom Go operators ported from the original Lua
+  validators (`docker/agent-coraza/`).
 
 ![RoCaWeb architecture](./documentation/images/rocaweb-archi.svg)
 
@@ -154,8 +155,8 @@ The engine mode is switchable at runtime (see [Configuration](#configuration)):
 | commons | `commons/` | Java 21, VFS2, OpenSearch REST client, LogSource abstraction |
 | learning | `learning/` | Java 21, commons-math3, Weka 3.9, ELKI 0.7.5 |
 | webui | `webui/` | Scala 3.3 LTS, Play 3.0 (Pekko), sbt, Bootstrap 3.4 / jQuery 3.7 |
-| agent | `docker/agent/` | Apache 2.4, ModSecurity 2.9.5, OWASP CRS 3.3, Lua validators |
-| validation | `validation/src/main/lua/` | Lua contract validators (ModSecurity `SecRuleScript`) |
+| agent | `docker/agent-coraza/` | Go, Coraza WAF 3.8, OWASP CRS 4.31, contract operators |
+| validation | `validation/src/main/lua/` | original Lua validators (reference for the Go port) |
 | observability | `docker/opensearch*`, `docker/logstash/` | OpenSearch 2.x, Dashboards 2.x, Logstash 7.10-oss |
 
 Build: Maven multi-module (`commons`, `learning`) + sbt (`webui`, consumes the

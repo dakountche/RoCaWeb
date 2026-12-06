@@ -19,9 +19,9 @@
   <!-- Agent -->
   <rect x="300" y="40" width="330" height="170" rx="8" fill="#e8f0fe" stroke="#3465a4" stroke-width="2"/>
   <text x="465" y="66" font-size="15" font-weight="bold" text-anchor="middle" fill="#1c3f7c">RoCaWeb agent (reverse proxy)</text>
-  <text x="465" y="90" font-size="12.5" text-anchor="middle" fill="#222">Apache 2.4 + ModSecurity 2.9</text>
+  <text x="465" y="90" font-size="12.5" text-anchor="middle" fill="#222">Coraza WAF 3.8 (Go reverse proxy)</text>
   <text x="465" y="110" font-size="12.5" text-anchor="middle" fill="#222">OWASP CRS 3 (generic attacks)</text>
-  <text x="465" y="130" font-size="12.5" text-anchor="middle" fill="#222">Lua contract validators (SecRuleScript)</text>
+  <text x="465" y="130" font-size="12.5" text-anchor="middle" fill="#222">Go contract operators (ported from Lua)</text>
   <text x="465" y="150" font-size="12.5" text-anchor="middle" fill="#222">learned rules: /opt/rocaweb/rules/*.conf</text>
   <text x="465" y="176" font-size="11.5" text-anchor="middle" fill="#666">SEC_RULE_ENGINE: DetectionOnly | On</text>
   <text x="465" y="194" font-size="11.5" text-anchor="middle" fill="#666">non-root (www-data), /healthz probe</text>
