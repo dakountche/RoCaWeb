@@ -26,8 +26,9 @@ import com.google.common.collect.Lists;
 import com.rocaweb.learning.rules.Contract;
 import com.rocaweb.learning.rules.Tokens;
 
-import cern.colt.list.DoubleArrayList;
-import cern.jet.stat.Descriptive;
+import org.apache.commons.math3.stat.StatUtils;
+import org.apache.commons.math3.stat.correlation.PearsonsCorrelation;
+import org.apache.commons.math3.util.ResizableDoubleArray;
 
 /**
  * Implementation of the Token finder algorithm
@@ -43,8 +44,8 @@ import cern.jet.stat.Descriptive;
 public class TokenFinder extends AbstractGrammaticalAlgorithm<List<String>> {
 
 	private List<String> sequences;
-	private DoubleArrayList fFunstion = new DoubleArrayList();
-	private DoubleArrayList gFunction = new DoubleArrayList();
+	private ResizableDoubleArray fFunstion = new ResizableDoubleArray();
+	private ResizableDoubleArray gFunction = new ResizableDoubleArray();
 
 	protected transient Tokens contract = null;
 
@@ -65,7 +66,7 @@ public class TokenFinder extends AbstractGrammaticalAlgorithm<List<String>> {
 	
 	private void initialize() {
 		for (int i = 0; i < getSequences().size(); i++) {
-			fFunstion.add(i);
+			fFunstion.addElement(i);
 			calculateG(i);
 		}
 		logger.trace(print(fFunstion));
@@ -89,32 +90,32 @@ public class TokenFinder extends AbstractGrammaticalAlgorithm<List<String>> {
 	 */
 	private void calculateG(int i) {
 		if (i == 0) {
-			gFunction.add(i);
+			gFunction.addElement(i);
 		} else if (getSequences().subList(0, i - 1).contains(getSequences().get(i))) {
-			gFunction.add(gFunction.get(i - 1) - 1);
+			gFunction.addElement(gFunction.getElement(i - 1) - 1);
 		} else {
-			gFunction.add(gFunction.get(i - 1) + 1);
+			gFunction.addElement(gFunction.getElement(i - 1) + 1);
 		}
 	}
 
 	public double correlate() {
 		this.initialize();
-		double stdF = standardDeviation(fFunstion);
-		double stdG = standardDeviation(gFunction);
-		return Descriptive.correlation(fFunstion, stdF, gFunction, stdG);
+		return new PearsonsCorrelation().correlation(fFunstion.getElements(), gFunction.getElements());
 	}
 
-	public double standardDeviation(DoubleArrayList f) {
-		int size = f.size();
-		double sum = Descriptive.sum(f);
-		double squarreSum = Descriptive.sumOfSquares(f);
-		return Descriptive.standardDeviation(Descriptive.variance(size, sum, squarreSum));
+	public double standardDeviation(ResizableDoubleArray f) {
+		double[] values = f.getElements();
+		int size = values.length;
+		double sum = StatUtils.sum(values);
+		double squarreSum = StatUtils.sumSq(values);
+		// Sample variance, matching the former Colt Descriptive.variance formula.
+		return Math.sqrt((squarreSum - sum * sum / size) / (size - 1));
 	}
 
-	private String print(DoubleArrayList f) {
+	private String print(ResizableDoubleArray f) {
 		StringBuilder msg = new StringBuilder();
-		for (int i = 0; i < f.size(); i++) {
-			msg.append("  " + f.get(i));
+		for (int i = 0; i < f.getNumElements(); i++) {
+			msg.append("  " + f.getElement(i));
 		}
 		return msg.toString();
 	}

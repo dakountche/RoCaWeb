@@ -1,0 +1,10 @@
+cluster.name: rocaweb-elk
+node.name: rocaweb-opensearch
+network.host: 0.0.0.0
+
+# Single-node demo cluster (no bootstrap checks).
+discovery.type: single-node
+
+# Demo-grade: security plugin disabled so the REST API is plain HTTP on 9200,
+# matching the agent/webui clients. Enable TLS + auth for real deployments.
+plugins.security.disabled: true

@@ -1,0 +1,139 @@
+ROADMAP STATUS (2026-12-06): Phases 0-5 executed and verified. Open follow-ups:
+- Phase 2 front-end: Bootstrap 5.3 rewrite, CSP nonces (21 inline onclick handlers), SRI for CDN assets.
+- Phase 4b: WAF engine migration (Coraza + CRS 4 or ModSecurity v3) incl. porting the 4 Lua validators and the rule generator; ModSecurity 2.9 is EOL upstream.
+- 8 pre-existing Java test failures (CSR alignment, cross-validation/Job serialization, XML/JSON parameter round-trips) — tracked since Phase 0 baseline.
+- Relearn demo contract profiles per application (the shipped demo profile is internally inconsistent).
+
+Phase 0 — security and build blockers (days, not weeks) — DONE (2026-12-06)
+[x] Log4j 2.8 → 2.24.3 in the parent pom dependencyManagement (SLF4J/Logback unification deferred to Phase 2).
+    Also fixed invalid log4j2.xml configs (three <Root> loggers → one) in learning/src/main/resources and learning/src/test/resources; the old config made Log4j2 fall back to defaults at webui startup.
+[x] Remove sun.misc.IOUtils from webui PDMLCrud.scala (unused import; java.nio.file.Files already in use).
+[x] Fix the webui build mismatch: deleted webui/pom.xml and removed the webui module from the parent pom; sbt is the single webui build.
+[x] Remove committed binaries: docker/webui/*.tar.xz and docker/hackazon/hackazon-master.zip deleted.
+    - Hackazon: Dockerfile now fetches pinned commit 4e8197ec (rapid7/hackazon) with SHA256 verification.
+    - WebUI: docker/webui/build.sh builds the tarball from source (mvn install + sbt dist); build.sbt pins packageName/executableScriptName; artifact paths bumped 0.1-SNAPSHOT → 1.0.0-SNAPSHOT in Dockerfile/compose.
+[x] Hardcoded secret removed from docker/webui/conf/application.conf (and dev conf): play.http.secret.key = ${?PLAY_HTTP_SECRET_KEY}; compose requires the env var; scripts/up.sh generates a random docker/.env on first run. The old secret must be considered compromised — rotate it anywhere it was reused.
+[x] Base images pinned: agent ubuntu:latest → ubuntu:22.04 (sudo \ typo fixed, python-* → python3-*); hackazon debian:latest → debian:stretch + archive.debian.org sources; webui openjdk:8 → eclipse-temurin:8-jre.
+    NOTE: deviation from the original draft — temurin:8-jre instead of 21-jre, because Play 2.6 only supports Java 8. The Java 21 runtime lands with the Play 3 upgrade in Phase 2.
+[x] Compose `public` network is now project-local (external: false); no manual `docker network create` needed. scripts/up.sh wraps `docker compose up`.
+[ ] Remaining: rotate the leaked secret in any external deployment; CI workflow to enforce all of the above (Phase 5).
+Phase 1 — Java/Maven/dependency modernization — DONE (2026-12-06)
+[x] Java 8 → 21 LTS: maven.compiler.release=21; animal-sniffer REMOVED (the release flag already guarantees API compatibility; no official Java 21 animal-sniffer signature exists).
+[x] Maven plugins updated: compiler 3.15.0, surefire 3.6.1, jar 3.5.1, source 3.3.1, javadoc 3.11.3 (doclint=none for legacy HTML), gpg 3.2.8, dependency 3.10.0, antrun 3.1.0, sonar 5.9.0 (new groupId org.sonarsource.scanner.maven). maven-enforcer-plugin 3.7.0 requires Maven 3.9+ / Java 21+; obsolete <prerequisites> and jdk8 profile removed.
+[x] JUnit 4.12 → JUnit 5 (5.14.5 via junit-bom): 27 test files migrated. Two JUnit4→5 behavioral fixes: @Test on abstract superclass methods is NOT inherited by overrides in JUnit 5 — re-annotated overrides in AlgorithmParametersTest and GlobalAlignmentTest; LearningData (main code!) used JUnit assertNotNull → java.util.Objects.requireNonNull.
+[x] Mockito 1.9.5: REMOVED — unused anywhere in the codebase (add mockito-core 5.x when actually needed).
+[x] Dependency bumps (verified against Maven Central):
+    Guava 21 → 33.8.0-jre; Gson 2.8.0 → 2.13.2; jsoup 1.8.3 → 1.24.1
+    Netty 4.1.16 → 4.1.141.Final via netty-bom import (4.1 line kept for ES 5.6 transport compatibility)
+    commons-lang3 3.1 → 3.22.0, commons-io 2.5 → 2.22.0, commons-compress 1.10 → 1.28.0
+    commons-collections 3.2.1 → 3.2.2; commons-vfs2 2.1 → 2.10.0; jdom2 2.0.6 → 2.0.6.1; commons-cli 1.4 → 1.11.0; trie4j 0.9.6 → 0.9.10
+    commons-httpclient 3.1: REMOVED — unused (no HttpClient 5 migration needed)
+    commons-configuration 1.10 → commons-configuration2 2.15.1: XMLConfigurator/CommonConfiguration migrated (Configurations().xml builder, generic HierarchicalConfiguration<?>); commons-beanutils 1.11.0 added explicitly (was transitive via configuration 1.x)
+    jaxen 1.1.6 → 2.1.0; Weka 3.9.2 → 3.9.7
+    ELKI 0.7.1 → 0.7.5 (0.8.x is NOT published to Maven Central; keep/remove decision stays in Phase 3)
+    Colt 1.2.0: KEPT for now — replacement touches core alignment algorithms; deferred to Phase 3 as planned there. Works fine on Java 21.
+    Fixed commons-lang 2.x imports (HashCodeBuilder) in SimpleCharacter/ExtendedCharacter → lang3 (lang2 was transitive via configuration 1.x).
+[x] OWASP dependency-check-maven 12.2.2 added (run: mvn dependency-check:check); .github/dependabot.yml for Maven + Docker images.
+[x] webui toolchain kept buildable against Java 21 modules: Scala 2.12.3 → 2.12.20, sbt 1.0.2 → 1.10.7, gson 2.5 → 2.13.2, runtime image eclipse-temurin:21-jre. Play stays 2.6 until Phase 2. Fixes needed:
+    - scala-xml eviction conflict: libraryDependencySchemes VersionScheme.Always in project/plugins.sbt (meta-build!)
+    - useCoursier := false (Coursier doesn't fall back to Central for artifacts whose POMs are in the local file:// m2 repo)
+    - Guice 4 cglib on JDK 16+: --add-opens java.base/java.lang=ALL-UNNAMED via JAVA_OPTS in the Dockerfile and webui/.jvmopts for sbt run. Remove in Phase 2.
+Verification (2026-12-06): mvn clean install on JDK 21 BUILD SUCCESS; test suite 95/95 tests discovered, per-class counts IDENTICAL to the JDK 8 baseline, same 8 pre-existing failures, 0 errors; webui sbt dist + Docker image + container smoke test on Java 21: Application started (Prod), HTTP 200, zero exceptions.
+Phase 2 — webui (Play/Scala) — CORE DONE (2026-12-06); front-end modernization partly deferred
+[x] Play 2.6.6 → Play 3.0.12 (org.playframework, Pekko) on Scala 3.3.9 LTS, Java 21. Direct migration (no 2.9 stepping stone needed).
+[x] Tests FIRST: webui/test now has 22 tests (page rendering, JSON endpoints, CSRF enforcement, PDML path-traversal rejection, PDML schema validation). Baseline 15/15 green on Play 2.6 before migration; 22/22 green on Play 3 after.
+[x] Scala 3 syntax migration: lambda parameter parentheses, explicit Request types for Action overload resolution, no any2stringadd (e.toString), procedure syntax → : Unit, empty-paren method calls, per-class play.api.Logger instances (the Logger object lost its logging methods in Play 3).
+[x] javax.inject → jakarta.inject; removed dead play.mvc.Http.Request._ and play.api.Play imports.
+[x] scala.collection.JavaConversions/JavaConverters → scala.jdk.CollectionConverters (ESModel .asScala.toList).
+[x] play.crypto.secret → play.http.secret.key (Phase 0); obsolete application.global and play.plugins removed.
+[x] frameOptions ALLOW-FROM → SAMEORIGIN + CSP frame-ancestors; CSP moved from deprecated SecurityHeadersFilter.contentSecurityPolicy to play.filters.csp.CSPFilter with explicit directives (Play 3 defaults are Google Strict CSP and would break the current UI).
+[x] CSRF bypass removed. Token stored in PLAY_CSRF_TOKEN cookie (play.filters.csrf.cookie.name); public/js/csrf.js attaches it as Csrf-Token header to all state-changing $.ajax calls. Verified live: POST with token 200, without 403. NOTE: Play only runs the CSRF check when Cookie/Authorization headers are present (protectHeaders) — tests must send a Cookie header.
+[x] Play 3 enables NO filters by default: play.filters.enabled set explicitly (CSRF, SecurityHeaders, AllowedHosts, CSP) in BOTH webui/conf and docker/webui/conf.
+[x] Upload validation hardened: PDMLTinyChecker swallowed all validation errors (always returned true) → now rejects invalid files. Fixed conf/xsd/pdml-schema.xsd which was UNPARSEABLE (documentation paste artifacts: leading whitespace + '|' margin markers + duplicate 'show' attribute). Synced fixed xsd into docker/webui/conf/xsd.
+[x] sbt-plugin 3.0.12, scalatestplus-play 7.0.2; sbteclipse plugin removed (dead). Guice 4 --add-opens workaround removed (Dockerfile JAVA_OPTS, .jvmopts, Test/javaOptions).
+[x] Front-end: jQuery 3.2.1 → 3.7.1 (official checksum verified), duplicate copies (jquery.min.js, jquery-1.11.3.min.js) deleted; Bootstrap 3.3.7 → 3.4.1 (final BS3, XSS fixes). jquery-ui 1.12.1 already jQuery-3 compatible.
+[x] Docker deployment conf repaired: docker/webui/conf/routes was stale (referenced com.rocaweb.controllers.Application, which no longer exists) → synced; play.i18n.langs string → list; missing rocaweb.* config block added with docker hostnames; logback.xml synced.
+Verification: sbt test 22/22; sbt dist + Docker image on eclipse-temurin:21-jre; container smoke test WITH the compose-style mounted conf: Application started (Prod), HTTP 200, CSP/X-Frame headers present, CSRF round-trip 200/403; in-app browser check of /, /data, /learning, /profile: zero console errors, zero failed requests, jQuery 3.7.1 active, UI renders correctly.
+REMAINING (documented follow-ups, deliberately deferred):
+[ ] Bootstrap 5.3 migration: the dashboard templates and ALL jQuery plugins (bootstrap-treeview, bootstrap-switch, bootstrap-toggle, dynatable, jsonform, fileupload) are Bootstrap-3-era; a BS5 rewrite is a separate front-end workstream, not a dependency bump.
+[ ] CSP nonces: drop 'unsafe-inline' from script-src by enabling play.filters.csp.nonce after refactoring the 21 inline onclick handlers in data/profile/learning templates into external JS (nonce does not cover inline event handlers).
+[ ] SRI for any future CDN-hosted assets (current assets are same-origin; Google Fonts link is the only external resource).
+[ ] Tighten play.filters.csp frame-src (currently http: https: for the deployment-specific Kibana iframe).
+Phase 3 — learning and commons — DONE (2026-12-06)
+[x] Regression suite kept: 95 Java tests on JUnit 5 (Phase 1) + 5 new ES integration tests = 100; same 8 pre-existing failures, 0 errors, before/after identical.
+[x] Colt FULLY REMOVED, replaced by commons-math3 (already a dependency):
+    DoubleArrayList → ResizableDoubleArray (addElement/getElement/getNumElements/getElements)
+    DoubleMatrix2D/DenseDoubleMatrix2D → RealMatrix/Array2DRowRealMatrix (getEntry/setEntry/getRowDimension/getColumnDimension)
+    DoubleMatrix1D/viewRow/viewColumn → RealVector/getRowVector/getColumnVector
+    cern.jet.stat.Descriptive → StatUtils + explicit sample-variance formula (matches Colt numerics; verified by unchanged test results) + PearsonsCorrelation
+    cern.jet.random.Uniform/RandomSeedGenerator → RandomDataGenerator.nextUniform (RNG fields made transient: not configuration state)
+    Test-support class FNSS2015 migrated too. Zero regressions.
+[x] ELKI decision: KEEP 0.7.5. Rationale: 0.8.x is not published to Maven Central; the ELKI algorithms (DBSCANClusterer, OneClassSVM) remain reachable through the reflection-based algorithm registry (Algorithms.Class.forName), so removing them would delete advertised functionality. Weka kept (3.9.7, actively used by DecisionTree/NaiveBayes).
+[x] Elasticsearch decoupled from commons via new LogSource interface (com.rocaweb.commons.recording):
+    ElasticLogSource — low-level REST client (org.elasticsearch.client:elasticsearch-rest-client 8.19.26) on port 9200. Chosen over elasticsearch-java because the typed client sends vendor media types that ES 5.6 (still bundled in Docker until Phase 5) rejects; the low-level client speaks plain JSON and works against ES 5.6–9.x.
+    FileLogSource — offline PDML captures through the same contract (delegates to PDMLReader).
+    ElasticSearchConnector (TransportClient) deleted; org.elasticsearch:elasticsearch + transport deps and netty-all/netty-bom removed.
+[x] Mapping types removed (ES 7+ has none): searches no longer set types; elastic.index.type / elastic.cluster config keys removed; elastic.port 9300 → 9200 in webui and docker confs.
+[x] Legacy VFS bugs fixed (found by the new integration tests):
+    FSManager.resolveFile() mangles file:/// URLs into bogus relative paths (new File(url)); createFile() and resolveFromBase() now use URL-aware resolve(). Clustering previously wrote into a bogus "file:/..." directory under the CWD.
+    ElasticLogSource no longer closes the caller's root filesystem per hit (LogSource contract: caller owns lifecycle).
+    webui ESModel/PDMLCrudModel resolve their file:/// URLs with resolve().
+[x] ElasticLogSourceTest: 5 integration tests, skipped via JUnit assumptions when no ES is reachable; VERIFIED against a live Elasticsearch 5.6.3 container with a seeded logstash_mod_security-test index (list, pattern, parse, scroll all pass).
+Verification (2026-12-06): mvn clean install with live ES: 100 tests / 8 pre-existing failures / 0 errors; webui sbt test 22/22; webui Docker smoke test with mounted conf (see Phase 2 procedure).
+Phase 4 — validation (Lua) and agent — 4a DONE (2026-12-06); 4b engine migration deferred by decision
+DECISION (user, 2026-12-06): incremental path — harden the distro ModSecurity 2.9 now; migrate to Coraza/ModSecurity v3 later (Phase 4b), because v3/Coraza dropped Lua and migration requires porting the 4 validators AND the rule generator.
+Findings that shaped 4a:
+- Torch7/OSBF-Lua ("moonfilter") was referenced by NO configuration: dead weight, removed.
+- rocaweb.conf was never loaded by any vhost/include: the demo contract rules were inert.
+- Demo ARGS rules used phase:1 (ARGS only exist in phase:2); the Java generator already emits phase:2 correctly.
+- Two chains lacked TX.threshold / TX.name, which would nil-error the Lua validators.
+- mods-enabled/security2.load LoadFile'd Torch's libluajit.so (image unbuildable without Torch).
+- vhosts had ProxyRequests On (open forward proxy) and CRS 2.x include paths.
+- CRS crs-setup.conf sets a pass-based SecDefaultAction; contract rules must declare their own default after the CRS includes.
+[x] Removed docker/agent/lua/moonfilter and osbf-lua-2.0.4; Dockerfile no longer builds Torch7/OSBF; LuaJIT LoadFile removed (distro liblua; ModSecurity 2.9.5 here is Lua 5.1).
+[x] Lua portability: math.pow (removed in Lua 5.3+) → ^ operator in attributelength.lua / attributecharacterdistribution.lua (works on 5.1–5.4).
+[x] rocaweb.conf moved to docker/agent/rules/ (loaded via the existing /opt/rocaweb/rules/*.conf include); commented /home/damadouk junk removed; phase:1→phase:2; missing TX vars added; SecDefaultAction deny,status:406 declared after CRS includes.
+[x] Agent image: ubuntu:22.04 pinned; apache2 + libapache2-mod-security2 + modsecurity-crs (CRS 3.x) + curl; runs as www-data via setpriv in entrypoint.sh; HEALTHCHECK /healthz; EXPOSE 8080; SEC_RULE_ENGINE env (On/Off/DetectionOnly, validated, default DetectionOnly) applied by entrypoint.
+[x] Vhosts: ProxyRequests Off; CRS 3.x paths (/etc/modsecurity/crs/...); /healthz rewrite probe; Listen 8080 (non-root); envvars PID file moved into the chowned run dir.
+[x] Compose: agents use the entrypoint (command removed), SEC_RULE_ENGINE passthrough, 80:8080 publishing, stray 3306 exposure removed, modsecurity bind-mount removed (baked into image so the entrypoint can edit it safely).
+VERIFIED live (docker build + reverse proxy in front of a backend):
+- On mode: contract violation (ps outside learned character language) → 406; unrelated request → 200; /healthz → 200.
+- DetectionOnly mode: abnormal-length ps → 200 AND audit log records rule id:51 with the Chebychev value (detection without blocking).
+- Apache master+workers run as www-data; CRS 3.3 loaded alongside contract rules.
+[ ] Phase 4b (deferred): Coraza (Go) + OWASP CRS 4 or ModSecurity v3; port the 4 Lua validators (70–213 lines each, thin m.getvar/m.getvars/m.log API) to Go custom operators or a scoring sidecar; update ModSecurityFormat.java (SecRuleScript → operator syntax); then retire ModSecurity 2.9 (EOL upstream).
+Note: the demo learned profile is internally inconsistent (character-class regex minimum length 28 vs length model mean 7.87), so every ps value violates at least one rule — fine for a blocking demo, but real profiles should be relearned per application.
+
+Phase 5 — ELK/OpenSearch, Compose, CI — DONE (2026-12-06)
+[x] Licensing decision: ELK replaced by OpenSearch 2.19.8 + OpenSearch Dashboards 2.19.7 (Apache-2.0), keeping the GPLv3 project license-clean. Logstash 7.10.2-oss (last Apache-2.0 Logstash) + logstash-output-opensearch plugin.
+[x] Logstash pipeline rewritten: the legacy conf.d file contained the whole pipeline TWICE (double inputs/filters) and a geoip filter that cannot work on 7.10 (licensed DB); now a single clean pass (section splitter ruby, A/B/F/H/K parsing, stopwatch date) writing to OpenSearch. Bundled-plugin installs removed; custom-patterns gem-dir hack removed (unused); index template modernized (index_patterns, keyword/text, no _default_/_all/types).
+[x] docker/elasticsearch and docker/kibana removed; docker/opensearch + docker/opensearch-dashboards configs added (single-node, security plugin disabled for the demo, documented).
+[x] Compose rewritten: no version key; links → depends_on with service_healthy conditions; healthchecks on every service; profiles elk / webgoat for optional services; named volume for OpenSearch; project-local networks; logstash setfacl stale-filename command removed (reads modsec_alert.log).
+[x] Backends modernized: Hackazon (PHP5-era, committed zip) replaced by OWASP Juice Shop v20.5.0 (pinned image); WebGoat 7.1 (2018) → webgoat/webgoat:v2026.5; agent vhost proxies to juiceshop:3000; docker/hackazon removed.
+[x] WebUI image: multi-stage Dockerfile (maven:3.9-temurin-21 → sbtscala/scala-sbt temurin-21/sbt-1.13/Scala-3.3.9 → temurin:21-jre), build context = repo root; committed-tarball workflow and docker/webui/build.sh retired; root .dockerignore added.
+[x] CI: .github/workflows/ci.yml (Maven build + regression suite with surefire artifacts, webui sbt test, Docker image builds, manual OWASP dependency-check job); pom ciManagement Travis → GitHub Actions. Dependabot config from Phase 1.
+[x] Developer tooling: Makefile (up/up-elk/up-all/down/test/test-webui/build/logs/clean), .editorconfig, .dockerignore; README stack description updated (OpenSearch URLs, profiles, Juice Shop).
+VERIFIED live (full compose stack, 2026-12-06):
+- Default profile: juiceshop + agent-juiceshop + webui all healthy; agent proxies Juice Shop (200), /healthz 200, webui 200.
+- elk profile: opensearch + opensearch-dashboards + logstash healthy; abnormal request through the agent (DetectionOnly) → ModSecurity audit log → Logstash → OpenSearch index logstash_mod_security_alert-2026.12.06 (1 live doc; historical 2018 audit logs in docker/var also ingested).
+- webui /data/input/es lists the OpenSearch indices via the Phase 3 low-level REST client (proves ES-5.6→OpenSearch-2.x compatibility of the client).
+- Fixes found during verification: Juice Shop image is distroless (healthcheck must use exec form with /nodejs/bin/node, no shell); compose-relative validation mount was ../../validation (outside the repo) → ../validation; OpenSearch needed mem_limit 2g + capped Dashboards/Logstash heaps on memory-constrained hosts.
+Suggested order and effort
+Phase	Scope	Rough effort	Risk	Status
+0	Log4j, secrets, build mismatch, binaries, image pins	1–3 days	Low	DONE
+1	Java 21, Maven/deps, JUnit 5	1–2 weeks	Medium	DONE
+2	Play 3/Scala 3, front-end, tests	3–5 weeks	High	CORE DONE (BS5/CSP-nonces follow-ups open)
+3	ES REST client, ML deps, decoupling	1–2 weeks	Medium	DONE
+4	Agent/WAF/ML runtime	3–5 weeks	High	4a DONE (4b engine migration deferred)
+5	ELK/OpenSearch, Compose, CI	1–2 weeks	Medium	DONE
+Biggest risks: Play 3/Scala 3 migration (consider Play 2.9/Scala 2.13 as a stepping stone), ELKI API changes, ES TransportClient removal, and Torch7/OSBF replacement. The existing 95 Java tests plus the learning/src/test/resources corpora give you a decent regression baseline for the algorithm changes.
+Test baseline measured during Phase 0 (2026-12-06, JDK 8): commons 2/2 pass; learning 93 tests with 8 PRE-EXISTING failures (ContigousSubstringRewardTest x3, CrossValidationTest x2, AlignmentAParametersTest, CrossValidationParamTest, JobTest) — identical on unmodified HEAD; ElasticSearchConnectorTest (5 tests) needs a live ES node on 9300. Fixing these 8 failures belongs to Phase 3.
+
+First pull requests I’d open
+[x] Bump Log4j to 2.24.3. (Phase 0)
+[x] Remove sun.misc.IOUtils. (Phase 0)
+[x] Delete committed tarball/zip; Hackazon fetched with checksum, webui tarball built by docker/webui/build.sh. (Phase 0)
+[x] Fix webui build: webui/pom.xml deleted, sbt is the single build. (Phase 0)
+[x] Replace ES TransportClient with the REST client and change the port from 9300 to 9200. (Phase 3)
+[x] Fix the agent Dockerfile (sudo \ , Python 2 packages) and pin base images. (Phase 0)
+[x] Add .dockerignore (docker/webui) and scripts/up.sh; compose network is project-local. (Phase 0)
+[x] Add a GitHub Actions workflow. (Phase 5)

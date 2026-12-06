@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.statistical.model;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.google.common.collect.Lists;
 import com.rocaweb.learning.algorithms.statistical.AttributeCharacterDistribution;

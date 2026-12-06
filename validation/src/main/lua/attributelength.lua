@@ -57,7 +57,7 @@ local function chebychev(length, mean, std)
   if  length <= mean then
      return 1.0
   else
-     return math.pow(std/(length-mean), 2)
+     return (std/(length-mean))^2
   end
 end
 

@@ -16,12 +16,11 @@
  ******************************************************************************/
 package com.rocaweb.ui.controllers
 
-import javax.inject._
+import jakarta.inject._
 import com.rocaweb.ui.models.Rocaweb
 import com.rocaweb.ui.models.ProfileModel
 import play.api.mvc._
 import play.api.libs.json._
-import play.mvc.Http.Request._
 import play.api.Logger
 import java.nio.file.{ Paths, Files }
 
@@ -32,9 +31,12 @@ import java.nio.file.{ Paths, Files }
 
 class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
 
-  def index(idwww: String, rule: String) = Action { request =>
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
+
+  def index(idwww: String, rule: String) = Action { (request: Request[AnyContent]) =>
     val path = request.path
-    Logger.debug("Fetching: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
+    logger.debug("Fetching: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
     try {
       (idwww, rule) match {
         case (null, null) => Ok(Json.parse(rocaweb.getProfile())).as(JSON)
@@ -43,10 +45,10 @@ class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuratio
       }
     } catch {
       case e @ (_: java.net.MalformedURLException | _: java.io.FileNotFoundException) =>
-        Logger.error(e.toString + ":" + e.getMessage); NotFound(Json.toJson("Bad URI given")).as(JSON)
+        logger.error(e.toString + ":" + e.getMessage); NotFound(Json.toJson("Bad URI given")).as(JSON)
       case e: java.net.UnknownHostException =>
-        Logger.error("Unable to call the RoCaWeb server"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
-      case e: Throwable => Logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e + ":" + e.getMessage)).as(JSON)
+        logger.error("Unable to call the RoCaWeb server"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
+      case e: Throwable => logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
     }
   }
 
@@ -58,7 +60,7 @@ class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuratio
   def getProfile(id: String) = Action {
 
     val tree = ProfileModel.getPrintedProfile(id)
-    Logger.debug(s"Trying to serve: $tree")
+    logger.debug(s"Trying to serve: $tree")
     Ok(tree).as(JSON)
 
   }
@@ -67,10 +69,10 @@ class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuratio
     Ok(ProfileModel.getGeneratedRule(id).getBytes).as("application/octet-stream")
   }
 
-  def getNode(id: String) = Action { request: Request[AnyContent] =>
+  def getNode(id: String) = Action { (request: Request[AnyContent]) =>
     val path: String = getFromRequestBody(request, "node")
 
-    Logger.info(s"Getting node $path")
+    logger.info(s"Getting node $path")
 
     var result: String = ProfileModel.getRuleContent(id, path)
     Ok(Json.toJson(result)).as(JSON)

@@ -21,7 +21,7 @@ import java.util.List;
 
 import org.apache.commons.lang3.tuple.Pair;
 
-import cern.colt.matrix.DoubleMatrix2D;
+import org.apache.commons.math3.linear.RealMatrix;
 
 /**
  * Implementations of the Smith-Waterman algorithm.
@@ -59,14 +59,14 @@ public class SmithWaterman extends NeedlemanWunsch {
 	 * @return aligned locally aligned sequences
 	 */
 	private List<String> sw() {
-		double max = this.getScoreMatrix().get(0, 0);
+		double max = this.getScoreMatrix().getEntry(0, 0);
 		int posmin = 0;
 		int posmax = 0;
 
-		for (int i = 0; i < this.getScoreMatrix().rows(); i++) {
-			for (int j = 0; j < this.getScoreMatrix().columns(); j++) {
-				if (max <= this.getScoreMatrix().get(i, j)) {
-					max = this.getScoreMatrix().get(i, j);
+		for (int i = 0; i < this.getScoreMatrix().getRowDimension(); i++) {
+			for (int j = 0; j < this.getScoreMatrix().getColumnDimension(); j++) {
+				if (max <= this.getScoreMatrix().getEntry(i, j)) {
+					max = this.getScoreMatrix().getEntry(i, j);
 					posmin = i;
 					posmax = j;
 				}
@@ -85,7 +85,7 @@ public class SmithWaterman extends NeedlemanWunsch {
 	}
 
 	@Override
-	public DoubleMatrix2D getScoreMatrix() {
+	public RealMatrix getScoreMatrix() {
 
 		return getScoreMatrix(0, 0, getPenalty());
 	}

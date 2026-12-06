@@ -25,8 +25,8 @@ import com.rocaweb.learning.data.alignment.ExtendedCharSequence;
 import com.rocaweb.learning.data.alignment.ExtendedCharacter;
 import com.rocaweb.learning.rules.Regex;
 
-import cern.colt.matrix.DoubleMatrix2D;
-import cern.colt.matrix.impl.DenseDoubleMatrix2D;
+import org.apache.commons.math3.linear.RealMatrix;
+import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 
 /**
  * Contiguous Substring Reward (CSR) is a variant of the Needleman Wunsch
@@ -46,7 +46,7 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 
 	/** The pair of alignment sequences */
 	private ExtendedCharSequence[] sequences = null;
-	private DenseDoubleMatrix2D contiguityMatrix = null;
+	private Array2DRowRealMatrix contiguityMatrix = null;
 
 	/**
 	 * The default constructor with default value from the paper.
@@ -92,7 +92,7 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	private double substringReward(int posi, int posj) {
 		double length = 0;
 
-		length = getContiguityMatrix().get(posi, posj);
+		length = getContiguityMatrix().getEntry(posi, posj);
 
 		// double len = ((length > 0) ? 3 * (length -1) : length);
 		double enc = 3 * (length - 1);
@@ -106,18 +106,17 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	 * 
 	 * @return a matrix containing the rewards.
 	 */
-	public DenseDoubleMatrix2D getContiguityMatrix() {
+	public Array2DRowRealMatrix getContiguityMatrix() {
 
 		if (contiguityMatrix == null) {
-			contiguityMatrix = new DenseDoubleMatrix2D(getTheFirst().length(), getTheSecond().length());
+			contiguityMatrix = new Array2DRowRealMatrix(getTheFirst().length(), getTheSecond().length());
 
-			contiguityMatrix.assign(0);
 
 			for (int i = 1; i < getTheFirst().length(); i++) {
 				for (int j = 1; j < getTheSecond().length(); j++) {
 					if (getTheFirst().charAt(i) == getTheSecond().charAt(j)
 							&& getTheFirst().charAt(i) != this.getGapCharacter())
-						contiguityMatrix.set(i, j, contiguityMatrix.get(i - 1, j - 1) + 1);
+						contiguityMatrix.setEntry(i, j, contiguityMatrix.getEntry(i - 1, j - 1) + 1);
 				}
 			}
 		}
@@ -130,7 +129,7 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	}
 
 	@Override
-	public DoubleMatrix2D getScoreMatrix() {
+	public RealMatrix getScoreMatrix() {
 
 		return this.getScoreMatrix(getPenalty(), getPenalty(), getPenalty());
 	}

@@ -17,17 +17,19 @@
 
 package com.rocaweb.ui.controllers
 
-import javax.inject._
+import jakarta.inject._
 import play.api._
 import play.api.mvc._
 import com.rocaweb.ui.models._
-import play.mvc.Http.Request._
 
 /**
  * A Generic Template used by all RoCaWeb Controllers
  *
  */
 class RocawebController @Inject() (var cc: ControllerComponents, var configuration: play.api.Configuration, var environment: play.api.Environment) extends AbstractController(cc) {
+
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
 
   /**
    * Gives access to the current configuration of the application
@@ -116,7 +118,7 @@ class RocawebController @Inject() (var cc: ControllerComponents, var configurati
    */
   def getFromRequestBody(request: Request[AnyContent], key: String): String = {
 
-    Logger.debug(request.body.asFormUrlEncoded.toString())
+    logger.debug(request.body.asFormUrlEncoded.toString())
     request.body.asFormUrlEncoded.get(key).apply(0)
   }
 

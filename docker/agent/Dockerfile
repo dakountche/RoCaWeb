@@ -1,62 +1,39 @@
-# Start with Ubuntu base image
-FROM ubuntu:latest
-LABEL maintainer Djibrilla AMADOU KOUNTCHE <djibrailla.amadoukountche@gmail.com>
+# RoCaWeb agent: Apache reverse proxy + ModSecurity 2.9 (distro) + OWASP CRS 3.
+#
+# Phase 4a (roadmap): the archived Torch7 / OSBF-Lua runtime was removed (it was
+# not referenced by any configuration). Contract validation stays in the Lua
+# SecRuleScript validators mounted at /opt/validation.
+# NOTE: ModSecurity 2.9 is EOL upstream; migrating to Coraza/ModSecurity v3
+# (which requires porting the Lua validators) is tracked as Phase 4b.
+FROM ubuntu:22.04
 
-# Install the packets for apache and also for building Torch7
-RUN apt-get update && apt-get install -y \
+LABEL maintainer="Djibrilla AMADOU KOUNTCHE <djibrilla.amadoukountche@gmail.com>"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
     apache2 \
-    build-essential \
-    git \
     libapache2-mod-security2 \
-    libpcre3 \
-    libpcre3-dev \
-    libssl-dev \
-    libzmq3-dev \
-    python-dev \
-    python-pip \
-    python-zmq \
-    sudo \ 
-    software-properties-common 
- 
-  
-# Run Torch7 installation scripts
-RUN git clone https://github.com/torch/distro.git /opt/torch --recursive && cd /opt/torch && \
-  bash install-deps && \
-  ./install.sh
+    modsecurity-crs \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install other dependencies for Lua
-RUN /opt/torch/install/bin/luarocks install lrexlib-pcre PCRE_LIBDIR=/lib/x86_64-linux-gnu && \
-  /opt/torch/install/bin/luarocks install luasocket-unix
+RUN a2enmod rewrite proxy proxy_http proxy_html headers xml2enc lua security2
 
-# Install OSBF
-COPY ./lua/osbf-lua-2.0.4 /opt/osbf-lua-2.0.4
-RUN cd /opt/osbf-lua-2.0.4 && make && make install
+# Configuration is also bind-mounted by docker-compose; baking it in keeps the
+# image usable standalone.
+COPY ./apache2 /etc/apache2
+COPY ./modsecurity /etc/modsecurity
+COPY ./rules /opt/rocaweb/rules
+COPY ./server-status/server-status.lua /opt/server-status.lua
+COPY ./entrypoint.sh /entrypoint.sh
 
-# Install moonfilter
-ADD ./lua/moonfilter/*.lua /opt/torch/install/share/lua/5.1/
+RUN chmod +x /entrypoint.sh \
+    && mkdir -p /var/run/apache2 /var/lock/apache2 /var/log/apache2 /opt/validation \
+    && chown -R www-data:www-data /var/run/apache2 /var/lock/apache2 /var/log/apache2
 
-# Create a symbolick link  lua to th
-RUN update-alternatives --install /usr/bin/lua lua-interpreter /opt/torch/install/bin/th 90
+EXPOSE 8080
 
-# Configure apache and modSecurity
-RUN a2enmod rewrite && \
-    a2enmod proxy && \
-    a2enmod proxy_http && \
-    a2enmod proxy_html && \
-    a2enmod headers && \
-    a2enmod xml2enc && \
-    a2enmod lua
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS http://localhost:8080/healthz || exit 1
 
-# Configure mod_status
-COPY ./server-status/server-status.lua /opt
-
-# Export environment variables manually
-ENV LUA_PATH='/root/.luarocks/share/lua/5.1/?.lua;/root/.luarocks/share/lua/5.1/?/init.lua;/opt/torch/install/share/lua/5.1/?.lua;/opt/torch/install/share/lua/5.1/?/init.lua;./?.lua;/opt/torch/install/share/luajit-2.1.0-beta1/?.lua;/usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua'
-ENV LUA_CPATH='/root/.luarocks/lib/lua/5.1/?.so;/opt/torch/install/lib/lua/5.1/?.so;./?.so;/usr/local/lib/lua/5.1/?.so;/usr/local/lib/lua/5.1/loadall.so'
-ENV PATH=/opt/torch/install/bin:$PATH
-ENV LD_LIBRARY_PATH=/opt/torch/install/lib:$LD_LIBRARY_PATH
-ENV DYLD_LIBRARY_PATH=/opt/torch/install/lib:$DYLD_LIBRARY_PATH
-ENV LUA_CPATH='/opt/torch/install/lib/?.so;'$LUA_CPATH
-
-# Set ~/torch as working directory
-WORKDIR /opt/torch
+ENTRYPOINT ["/entrypoint.sh"]

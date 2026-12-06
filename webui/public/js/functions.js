@@ -48,7 +48,7 @@
 				
 		function getdata2(){      
 		        	var test = $.ajax({
-			 			url: adresse+"/profile/www.kereval.com", // "data/treeview/general/mock.json",
+			 			url: adresse+"/profile/www.example.com", // "data/treeview/general/mock.json",
 			  			dataType: 'json',
 			  			async: false,
 			  			data: "",

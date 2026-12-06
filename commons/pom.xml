@@ -19,14 +19,13 @@
 		<dependency>
 			<groupId>jaxen</groupId>
 			<artifactId>jaxen</artifactId>
-			<version>1.1.6</version>
+			<version>2.1.0</version>
 		</dependency>
 
 		<dependency>
-			<groupId>io.netty</groupId>
-			<artifactId>netty-all</artifactId>
-			<version>4.1.16.Final</version>
-			<scope>compile</scope>
+			<groupId>org.elasticsearch.client</groupId>
+			<artifactId>elasticsearch-rest-client</artifactId>
+			<version>8.19.26</version>
 		</dependency>
 
 
@@ -34,7 +33,7 @@
 			
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.8.3</version>
+			<version>1.24.1</version>
 		</dependency>
 
         <dependency>
@@ -44,35 +43,23 @@
 		</dependency>
         
 
-		<dependency>
-			<groupId>org.mockito</groupId>
-			<artifactId>mockito-all</artifactId>
-			<version>1.9.5</version>
-		</dependency>
-		
+		<!-- mockito-all 1.9.5 removed: unused in the codebase.
+		     Add org.mockito:mockito-core 5.x (test scope) when needed. -->
+
 		<dependency>
 			<groupId>commons-collections</groupId>
 			<artifactId>commons-collections</artifactId>
-			<version>3.2.1</version>
+			<version>3.2.2</version>
 		</dependency>
 		
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-compress</artifactId>
-			<version>1.10</version>
+			<version>1.28.0</version>
 		</dependency>
 
-		<dependency>
-			<groupId>org.elasticsearch</groupId>
-			<artifactId>elasticsearch</artifactId>
-			<version>5.6.3</version>
-		</dependency>
-		
-		<dependency>
-    <groupId>org.elasticsearch.client</groupId>
-    <artifactId>transport</artifactId>
-    <version>5.6.3</version>
-</dependency>
+		<!-- Elasticsearch: low-level REST client only (roadmap Phase 3).
+		     The transport client and mapping types are gone in ES 7/8. -->
 
 <dependency>
     <groupId>commons-cli</groupId>
@@ -86,9 +73,9 @@
 		</dependency>
 		
 		<dependency>
-			<groupId>junit</groupId>
-			<artifactId>junit</artifactId>
-		
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
 		</dependency>
 		
 		<dependency>
@@ -105,9 +92,17 @@
 		
      
      <dependency>
-			<groupId>commons-configuration</groupId>
-			<artifactId>commons-configuration</artifactId>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-configuration2</artifactId>
 		
+		</dependency>
+
+		<!-- Required at runtime by commons-configuration2 (was transitive via
+		     commons-configuration 1.x before the migration). -->
+		<dependency>
+			<groupId>commons-beanutils</groupId>
+			<artifactId>commons-beanutils</artifactId>
+			<version>1.11.0</version>
 		</dependency>
      
      

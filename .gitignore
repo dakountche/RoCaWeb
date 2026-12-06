@@ -36,3 +36,11 @@ tmp-data/tmpdir/*
 
 # Docker apache logs
 docker/var/log/apache2/*
+
+# Generated Docker artifacts and local secrets (never commit)
+docker/.env
+docker/webui/*.tar.xz
+docker/hackazon/*.zip
+
+# Test scratch data (VFS test runs)
+learning/tmp:/

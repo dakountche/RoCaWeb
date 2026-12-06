@@ -19,12 +19,12 @@
  */
 package com.rocaweb.learning.alignment.multipleSequence;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Set;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.google.common.collect.Lists;
 import com.rocaweb.learning.algorithms.alignment.multipleSequence.AMAA;

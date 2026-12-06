@@ -18,9 +18,9 @@ package com.rocaweb.commons.configuration;
 
 import java.util.List;
 
-import org.apache.commons.configuration.ConfigurationException;
-import org.apache.commons.configuration.HierarchicalConfiguration;
-import org.apache.commons.configuration.XMLConfiguration;
+import org.apache.commons.configuration2.HierarchicalConfiguration;
+import org.apache.commons.configuration2.builder.fluent.Configurations;
+import org.apache.commons.configuration2.ex.ConfigurationException;
 
 import com.google.common.collect.Lists;
 
@@ -36,7 +36,7 @@ import com.google.common.collect.Lists;
  */
 public class XMLConfigurator implements IConfiguration {
 
-	private HierarchicalConfiguration xmlConfig = null;
+	private HierarchicalConfiguration<?> xmlConfig = null;
 
 	
 	/**
@@ -53,7 +53,7 @@ public class XMLConfigurator implements IConfiguration {
 	 * @throws ConfigurationException
 	 */
 	public XMLConfigurator(String configFileName) throws ConfigurationException {
-		setXmlConfig(new XMLConfiguration(configFileName));
+		setXmlConfig(new Configurations().xml(configFileName));
 	}
 
 
@@ -73,7 +73,7 @@ public class XMLConfigurator implements IConfiguration {
 	 * @param configurationAt: the sub-node
 	 * @return an instance of this class
 	 */
-	private XMLConfigurator createConfig(HierarchicalConfiguration configurationAt) {
+	private XMLConfigurator createConfig(HierarchicalConfiguration<?> configurationAt) {
 		XMLConfigurator xmlConfig = new XMLConfigurator();
 		xmlConfig.setXmlConfig(configurationAt);
 		return xmlConfig;
@@ -88,7 +88,7 @@ public class XMLConfigurator implements IConfiguration {
 	public List<XMLConfigurator> configsAt(String subNodeName) {
 		List<XMLConfigurator> xmlConfigs = Lists.newArrayList();
 
-		for (HierarchicalConfiguration subConfig : getXmlConfig().configurationsAt(subNodeName)) {
+		for (HierarchicalConfiguration<?> subConfig : getXmlConfig().configurationsAt(subNodeName)) {
 
 			xmlConfigs.add(createConfig(subConfig));
 		}
@@ -98,7 +98,7 @@ public class XMLConfigurator implements IConfiguration {
 	/**
 	 * @return the xmlConfig
 	 */
-	public HierarchicalConfiguration getXmlConfig() {
+	public HierarchicalConfiguration<?> getXmlConfig() {
 		return xmlConfig;
 	}
 
@@ -106,7 +106,7 @@ public class XMLConfigurator implements IConfiguration {
 	 * @param xmlConfig
 	 *            the xmlConfig to set
 	 */
-	public void setXmlConfig(HierarchicalConfiguration xmlConfig) {
+	public void setXmlConfig(HierarchicalConfiguration<?> xmlConfig) {
 		this.xmlConfig = xmlConfig;
 	}
 

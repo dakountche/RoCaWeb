@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.grammatical;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.rocaweb.learning.algorithms.grammatical.StructuralInference;
 

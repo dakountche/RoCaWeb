@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.parameters;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.rocaweb.learning.parameters.AlignmentAParameters;
 import com.rocaweb.learning.utils.LearningUtils;

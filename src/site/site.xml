@@ -10,7 +10,7 @@
   
     <bannerLeft>
     <name>RoCaWeB</name>
-    <href>http://dali.kereval.com/</href>
+    <href>https://github.com/dakountche/RoCaWeb</href>
   </bannerLeft>
 
   
@@ -24,7 +24,7 @@
    
    
     <menu name="Get RoCaWeb">
-       <item name="Download" href="http://ftp.kereval.com" />
+       <item name="Download" href="https://github.com/dakountche/RoCaWeb" />
        <item name="Bugtrack" href="issue-tracking.html" />
     </menu>
    
@@ -36,8 +36,6 @@
     </menu>
    
      <menu name="project Team">
-       <item name="Télécom Bretagne" href=""/>
-       <item name="Kereval" href=""/>
        <item name="DGA" href=""/>
        <item name= "Mailing list" href="mail-lists.html"/>
     </menu> 

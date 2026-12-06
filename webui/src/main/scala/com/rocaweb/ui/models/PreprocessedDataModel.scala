@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.ui.models
 
-import javax.inject._
+import jakarta.inject._
 import java.io.File
 import java.io.IOException
 import java.nio.file.Paths
@@ -39,6 +39,9 @@ import play.api.Logger
 
 class PreprocessedDataModel @Inject() (configuration: play.api.Configuration) extends RocawebConfiguration(configuration) {
 
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
+
   def list(): List[File] = {
     val d = new File(clusteringdir)
     d.listFiles.filter(_.isDirectory).toList
@@ -47,7 +50,7 @@ class PreprocessedDataModel @Inject() (configuration: play.api.Configuration) ex
 
   def get(file: String): File = {
     var f = Paths.get(file).getFileName.toString
-    Logger.debug(s"Getting file $file")
+    logger.debug(s"Getting file $file")
     if (!f.equals(file)) {
       throw new MalformedParameterException(file + " is not a valid parameter")
     }
@@ -57,13 +60,13 @@ class PreprocessedDataModel @Inject() (configuration: play.api.Configuration) ex
     res
   }
 
-  def removePreprocessed(file: String) {
+  def removePreprocessed(file: String): Unit = {
 
     var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("clusterized/" + file)
     fo.delete(new FileTypeSelector(FileType.FILE))
     fo.delete(new FileTypeSelector(FileType.FOLDER))
     fo.delete()
-    Logger.info(s"Removing input data $file")
+    logger.info(s"Removing input data $file")
   }
 
 }

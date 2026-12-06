@@ -24,13 +24,15 @@ import com.rocaweb.commons.fs.FSManager
 import org.apache.commons.vfs2.FileObject;
 import java.io.File
 import java.io.IOException
-import play.api.Play
 
 /**
  * @author Alexandre CLRERISSI
  */
 
 class Rocaweb(workingdir: String) extends Dynamic {
+
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
 
   val globaltmpfolder: FileObject = FSManager.resolve("tmp://" + workingdir)
 
@@ -49,11 +51,11 @@ class Rocaweb(workingdir: String) extends Dynamic {
 
   def applyDynamic(method: String)(args: Any*): String = {
     val meth = method + args.length.toString
-    Logger.debug("method called: [" + method + args.length.toString + "]")
+    logger.debug("method called: [" + method + args.length.toString + "]")
 
     val argString = if (args.length > 0) "(" + args.mkString(" ") + ")" else ""
     if (urlMap.contains(meth)) {
-      Logger.debug("matching uri: [" + urlMap.get(meth).head.toString.format(args: _*) + "]")
+      logger.debug("matching uri: [" + urlMap.get(meth).head.toString.format(args: _*) + "]")
       return get(urlMap.get(meth).head.toString.format(args: _*))
     } else
       throw new java.net.MalformedURLException("Unvalid path given")

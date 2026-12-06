@@ -40,7 +40,7 @@ class RocawebConfiguration(configuration: play.api.Configuration) {
 
   /**
    * The listening port of the Elasticsearch server
-   * Default is 9300
+   * Default is 9200 (REST API; the transport port 9300 was removed in Phase 3)
    */
   val elasticport: String = getConfiguration("rocaweb.elastic.port")
 

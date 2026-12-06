@@ -19,11 +19,11 @@
  */
 package com.rocaweb.learning.parameters;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.rocaweb.learning.parameters.AlgorithmParameters;
 import com.rocaweb.learning.utils.LearningUtils;
@@ -65,12 +65,14 @@ public class AlgorithmParametersTest extends AbstractAlgorithmParametersTest {
 	}
 
 	@Override
+	@Test
 	public void testXMLConfig() throws IOException {
 		this.testAllParameters();
 
 	}
 
 	@Override
+	@Test
 	public void testXMLandJSON() {
 
 		assertEquals(getSource().getBase(), getTarget().getBase());

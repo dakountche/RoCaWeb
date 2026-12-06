@@ -1,27 +1,22 @@
 {
-  "template":   "logstash_mod_security_alert-*",
-  "settings": { "number_of_shards": 5 },
+  "index_patterns": ["logstash_mod_security_alert-*"],
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
   "mappings": {
-    "_default_": {
-      "_all": {
-        "enabled": false
-      },
-      "dynamic_templates": [
-        {
-          "strings": {
-            "match_mapping_type": "string",
-            "mapping": {
-              "type": "string",
-              "fields": {
-                "raw": {
-                  "type":  "string",
-                  "index": "not_analyzed"
-                }
-              }
+    "dynamic_templates": [
+      {
+        "strings": {
+          "match_mapping_type": "string",
+          "mapping": {
+            "type": "keyword",
+            "fields": {
+              "text": { "type": "text" }
             }
           }
         }
-      ]
-    }
+      }
+    ]
   }
 }

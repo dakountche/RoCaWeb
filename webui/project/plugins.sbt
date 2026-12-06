@@ -1,3 +1,2 @@
-addSbtPlugin("com.typesafe.play" % "sbt-plugin" % "2.6.6")
-
-addSbtPlugin("com.typesafe.sbteclipse" % "sbteclipse-plugin" % "5.2.3")
+// Play 3.0 (Pekko-based, org.playframework) on Scala 3 — roadmap Phase 2.
+addSbtPlugin("org.playframework" % "sbt-plugin" % "3.0.12")

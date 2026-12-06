@@ -97,7 +97,7 @@ local function khi2(observed, expected)
    end
 
    for i = 1, #observed do
-      khi = khi + (math.pow((observed[i] - expected[i]),2)/expected[i])
+      khi = khi + (((observed[i] - expected[i])^2)/expected[i])
    end
     --Log as debug
     m.log(3,print("khi: " .. khi))

@@ -16,9 +16,11 @@
  ******************************************************************************/
 package com.rocaweb.learning.alignment.pair;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+
+import org.junit.jupiter.api.Test;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
@@ -44,6 +46,7 @@ public class GlobalAlignmentTest extends AbstractAlignmentAlgorithmTest {
 	protected Logger logger = LogManager.getLogger(getClass());
 
 	@Override
+	@Test
 	public void testPairAlignement() {
 		this.setParametersFromTheBook();
 
@@ -58,6 +61,7 @@ public class GlobalAlignmentTest extends AbstractAlignmentAlgorithmTest {
 	}
 
 	@Override
+	@Test
 	public void TestAlignAllTheSequences() {
 		List<PairAlignment> alignments = getAlgorithm()
 				.alignAllPairOfSequences(Lists.newArrayList(InputAlignments.garfield));
@@ -67,6 +71,7 @@ public class GlobalAlignmentTest extends AbstractAlignmentAlgorithmTest {
 	}
 
 	@Override
+	@Test
 	public void TestAlignAllTheSequencesToTheLongest() {
 		List<PairAlignment> alignments = this.getAlgorithm()
 				.alignAllTheSequencesToTheLongest(Lists.newArrayList(InputAlignments.garfield));
@@ -77,6 +82,7 @@ public class GlobalAlignmentTest extends AbstractAlignmentAlgorithmTest {
 	}
 
 	@Override
+	@Test
 	public void TestAlignAllTheSequencesRandomLy() {
 		List<PairAlignment> alignments = this.getAlgorithm()
 				.alignRandomlyAllThePairOfSequence(Lists.newArrayList(InputAlignments.garfield));
@@ -87,6 +93,7 @@ public class GlobalAlignmentTest extends AbstractAlignmentAlgorithmTest {
 	}
 
 	@Override
+	@Test
 	public void TestSimilarity() {
 		this.setParametersFromTheBook();
 		List<String> strings = Lists.newArrayList();

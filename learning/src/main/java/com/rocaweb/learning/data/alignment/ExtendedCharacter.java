@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.data.alignment;
 
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 /**
  * Represent an alignment Character.

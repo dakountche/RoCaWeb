@@ -20,6 +20,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.Objects;
 
 import org.apache.commons.vfs2.FileObject;
 import org.apache.logging.log4j.LogManager;
@@ -32,7 +33,6 @@ import com.rocaweb.commons.fs.FSManager;
 import com.rocaweb.commons.utils.Utils;
 
 import static com.rocaweb.commons.configuration.CommonConfiguration.FILE_SEPARATOR;
-import static org.junit.Assert.assertNotNull;;
 /**
  * Representation of a sorted data structure : Url1 -GET -paramget1 -value1
  * -value2 ... -POST ... Url2 ...
@@ -68,7 +68,7 @@ public class LearningData {
 	 */
 	private HashMap<String, HashMap<String, List<String>>> getUrl(String url) {
 
-		assertNotNull(url);
+		Objects.requireNonNull(url, "url");
 		return getHashMap().get(url);
 	}
 
@@ -80,7 +80,7 @@ public class LearningData {
 	 * @return another HashMap structure
 	 */
 	private HashMap<String, List<String>> getUrlPosts(String url) {
-		assertNotNull(url);
+		Objects.requireNonNull(url, "url");
 
 		return getUrl(url).get("POST");
 	}
@@ -93,21 +93,21 @@ public class LearningData {
 	 * @return another HashMap structure
 	 */
 	private HashMap<String, List<String>> getUrlGets(String url) {
-		assertNotNull(url);
+		Objects.requireNonNull(url, "url");
 
 		return getUrl(url).get("GET");
 	}
 
 	public List<String> getUrlGet(String url, String parameter) {
-		assertNotNull(url);
-		assertNotNull(parameter);
+		Objects.requireNonNull(url, "url");
+		Objects.requireNonNull(parameter, "parameter");
 
 		return getUrlGets(url).get(parameter);
 	}
 
 	public List<String> getUrlPost(String url, String parameter) {
-		assertNotNull(url);
-		assertNotNull(parameter);
+		Objects.requireNonNull(url, "url");
+		Objects.requireNonNull(parameter, "parameter");
 		
 		return getUrlPosts(url).get(parameter);
 	}

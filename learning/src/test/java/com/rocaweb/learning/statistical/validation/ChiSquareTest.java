@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.statistical.validation;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.rocaweb.learning.validation.statistical.ChiSquare;
 

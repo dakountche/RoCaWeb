@@ -19,7 +19,7 @@
  */
 package com.rocaweb.learning.parameters;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.rocaweb.learning.parameters.CrossValidationParam;
 import com.rocaweb.learning.parameters.DefaultLearningAParameters;

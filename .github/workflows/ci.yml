@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  maven:
+    name: Maven build (Java 21)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and install
+        run: mvn -B install -DskipTests
+      # 8 pre-existing test failures are tracked for Phase 3+ cleanup; run the
+      # suite for visibility without gating the build on them yet.
+      - name: Regression suite (known failures tolerated, reports uploaded)
+        run: mvn -B test -Dmaven.test.failure.ignore=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports
+          path: '**/target/surefire-reports/*.xml'
+
+  webui:
+    name: Web UI tests (Play 3 / Scala 3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: sbt/setup-sbt@v1
+      - name: Install commons + learning locally
+        run: mvn -B -q install -DskipTests
+      - name: sbt test
+        working-directory: webui
+        run: sbt -batch test
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build agent image
+        run: docker build -t rocaweb-agent ./docker/agent
+      - name: Build logstash image
+        run: docker build -t rocaweb-logstash ./docker/logstash
+      - name: Build webui image (multi-stage)
+        run: docker build -f docker/webui/Dockerfile -t rocaweb-webui .
+
+  dependency-check:
+    name: OWASP dependency-check (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Scan (downloads the NVD database; may take a while)
+        run: mvn -B org.owasp:dependency-check-maven:check
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-report
+          path: '**/target/dependency-check-report.html'

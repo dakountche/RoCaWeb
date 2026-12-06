@@ -165,7 +165,8 @@ public final class FSManager {
 	 * @return a FileObject instance.
 	 */
 	public static synchronized FileObject createFile(String filename) {
-		FileObject fileToAdd = resolveFile(filename);
+		// resolve() accepts both URLs and plain paths; resolveFile() mangles URLs.
+		FileObject fileToAdd = resolve(filename);
 		try {
 			if (!fileToAdd.exists()) fileToAdd.createFile();
 		} catch (FileSystemException e) {
@@ -287,7 +288,7 @@ public final class FSManager {
 	 * @return an instance of FileObject
 	 */
 	public static synchronized FileObject resolveFromBase(FileObject base, String path) {
-		return resolveFile(getURL(base).toString() + "/" + path);
+		return resolve(getURL(base).toString() + "/" + path);
 	}
 
 	/**

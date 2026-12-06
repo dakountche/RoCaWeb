@@ -31,8 +31,8 @@ import com.rocaweb.learning.parameters.DefaultLearningAParameters;
 import com.rocaweb.learning.rules.Contract;
 import com.rocaweb.learning.rules.RawContract;
 
-import cern.colt.matrix.DoubleMatrix2D;
-import cern.colt.matrix.impl.DenseDoubleMatrix2D;
+import org.apache.commons.math3.linear.RealMatrix;
+import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 
 /**
  * The <code> AbstractPairAlignmentAlgorithm </code> class summaries all the
@@ -67,7 +67,7 @@ import cern.colt.matrix.impl.DenseDoubleMatrix2D;
 public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<PairAlignment>> {
 
 	/** The score matrix **/
-	private transient DoubleMatrix2D scoreMatrix = null;
+	private transient RealMatrix scoreMatrix = null;
 
 	/** the parameters of the algorithm */
 	protected AlignmentAParameters parameters;
@@ -186,7 +186,7 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	 * This abstract method will be implemented to adapt the scoreMatrix to the
 	 * particular alignment algorithm.
 	 */
-	public abstract DoubleMatrix2D getScoreMatrix();
+	public abstract RealMatrix getScoreMatrix();
 
 	/**
 	 * Determine the score matrix based of the common step between all the sequence
@@ -205,27 +205,27 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	 *            indicates if the method is SW based.
 	 * @return the score matrix.
 	 */
-	protected DoubleMatrix2D getScoreMatrix(double initRow, double initColumn, double penalty) {
+	protected RealMatrix getScoreMatrix(double initRow, double initColumn, double penalty) {
 
 		if (scoreMatrix == null) {
 
-			scoreMatrix = new DenseDoubleMatrix2D(getTheFirst().length() + 1, getTheSecond().length() + 1);
+			scoreMatrix = new Array2DRowRealMatrix(getTheFirst().length() + 1, getTheSecond().length() + 1);
 			// Initialize the first row and the first column.
-			for (int i = 0; i < scoreMatrix.rows(); i++)
-				scoreMatrix.set(i, 0, initRow * i);
-			for (int j = 0; j < scoreMatrix.columns(); j++)
-				scoreMatrix.set(0, j, initColumn * j);
+			for (int i = 0; i < scoreMatrix.getRowDimension(); i++)
+				scoreMatrix.setEntry(i, 0, initRow * i);
+			for (int j = 0; j < scoreMatrix.getColumnDimension(); j++)
+				scoreMatrix.setEntry(0, j, initColumn * j);
 
 			double match, delete, insert;
 
 			// Fill the score matrix.
-			for (int i = 1; i < scoreMatrix.rows(); i++) {
-				for (int j = 1; j < scoreMatrix.columns(); j++) {
-					match = scoreMatrix.get(i - 1, j - 1) + this.getSimilarity(i - 1, j - 1);
-					insert = scoreMatrix.get(i, j - 1) + penalty;
-					delete = scoreMatrix.get(i - 1, j) + penalty;
+			for (int i = 1; i < scoreMatrix.getRowDimension(); i++) {
+				for (int j = 1; j < scoreMatrix.getColumnDimension(); j++) {
+					match = scoreMatrix.getEntry(i - 1, j - 1) + this.getSimilarity(i - 1, j - 1);
+					insert = scoreMatrix.getEntry(i, j - 1) + penalty;
+					delete = scoreMatrix.getEntry(i - 1, j) + penalty;
 					double max = getMax(match, delete, insert);
-					scoreMatrix.set(i, j, max);
+					scoreMatrix.setEntry(i, j, max);
 				}
 			}
 		}
@@ -398,7 +398,7 @@ public abstract class AbstractPairAlignmentAlgorithm extends Algorithm<Iterable<
 	 * Set the scoreMatrix
 	 * 
 	 */
-	public void setScoreMatrix(DoubleMatrix2D scoreMatrix) {
+	public void setScoreMatrix(RealMatrix scoreMatrix) {
 		this.scoreMatrix = scoreMatrix;
 	}
 

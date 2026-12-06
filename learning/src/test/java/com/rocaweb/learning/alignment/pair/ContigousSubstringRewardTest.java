@@ -19,12 +19,12 @@
  */
 package com.rocaweb.learning.alignment.pair;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
 import org.apache.commons.lang3.tuple.Pair;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.rocaweb.learning.algorithms.alignment.pair.ContigousSubstringReward;
 import com.rocaweb.learning.data.alignment.ExtendedCharSequence;
@@ -103,7 +103,7 @@ public class ContigousSubstringRewardTest extends GlobalAlignmentTest {
 	public void testContiguityMatrix() {
 		this.getAlgorithm().setPairOfSequence(this.getPair());
 
-		assertEquals(this.getAlgorithm().getContiguityMatrix().get(10, 3), 3, 0.0001);
+		assertEquals(this.getAlgorithm().getContiguityMatrix().getEntry(10, 3), 3, 0.0001);
 	}
 
 	protected void setParametersFromTheBook() {

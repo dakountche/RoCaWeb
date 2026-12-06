@@ -18,7 +18,7 @@ package com.rocaweb.ui.models
 
 import java.io.File
 
-import javax.inject.Inject
+import jakarta.inject.Inject
 import java.io.IOException
 import java.nio.file.Paths
 import java.text.SimpleDateFormat
@@ -46,10 +46,13 @@ import com.google.common.collect.Maps
 
 object ProfileModel  {
 
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
+
   var profiles: Map[String, List[Contract[_]]] = Map()
 
-  def addProfile(id: String, list: List[Contract[_]]) {
-    Logger.info(s"Adding $id to profiles")
+  def addProfile(id: String, list: List[Contract[_]]): Unit = {
+    logger.info(s"Adding $id to profiles")
 
     profiles += (id -> list)
 
@@ -84,7 +87,7 @@ object ProfileModel  {
   def getListProfile(): String = {
 
     val result = Json.toJson(profiles.keySet).toString()
-    Logger.debug(result)
+    logger.debug(result)
 
     result
   }
@@ -99,9 +102,9 @@ object ProfileModel  {
       fo = x.getFileObject.getChildren()(0)
     }
 
-    Logger.debug(FSManager.getURL(fo).toString())
+    logger.debug(FSManager.getURL(fo).toString())
     var file: FileObject = FSManager.resolveFromBase(fo, path)
-    Logger.debug(FSManager.getURL(file).toString())
+    logger.debug(FSManager.getURL(file).toString())
     answer = FSManager.read(file)
 
     answer

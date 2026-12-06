@@ -11,5 +11,5 @@
  @DATA
   "Es-tu capable de me calsser en tant que normal.",normal
   "Je mappelle Djibrilla. Et toi .", normal
-  "Télécom bretagne soutiens rocaweb.", normal
+  "The RoCaWeb project protects web apps.", normal
   "<IMG SRC=j&#X41vascript:alert('test2')>",abnormal

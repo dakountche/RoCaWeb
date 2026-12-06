@@ -1,0 +1,13 @@
+# Applies to builds whose context is the repo root (docker/webui/Dockerfile).
+.git
+.github
+**/target
+docker/var
+docker/webui/*.tar.xz
+**/*.zip
+**/*.tar.xz
+documentation
+logs
+.idea
+.settings
+*.iml

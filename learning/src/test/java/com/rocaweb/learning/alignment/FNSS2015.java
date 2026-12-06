@@ -38,8 +38,7 @@ import com.rocaweb.learning.evaluation.StatisticalContractBasedClassifier;
 import com.rocaweb.learning.input.Preprocessing;
 import com.rocaweb.learning.rules.Regex;
 
-import cern.jet.random.Uniform;
-import cern.jet.random.engine.RandomSeedGenerator;
+import org.apache.commons.math3.random.RandomDataGenerator;
 
 /**
  * This class contains the experimentations the FNSS 2015 conference.
@@ -118,14 +117,9 @@ public class FNSS2015 {
 	public void sameSize(String fileName) throws IOException {
 		File file = new File(fileName);
 
-		RandomSeedGenerator rsg = new RandomSeedGenerator();
-		int seed = rsg.nextSeed();
-		int seed1 = rsg.nextSeed();
-		int seed2 = rsg.nextSeed();
-		logger.info(seed + " " + seed1 + " " + seed2);
-		Uniform ma = new Uniform(1, 10, seed);
-		Uniform mi = new Uniform(-1, 0, seed1);
-		Uniform p = new Uniform(-2, -1, seed2);
+		RandomDataGenerator ma = new RandomDataGenerator();
+		RandomDataGenerator mi = new RandomDataGenerator();
+		RandomDataGenerator p = new RandomDataGenerator();
 
 		logger.info(String.format(format, "Iteration", "Regex", "Match", "Mistmatch", "Penalty"));
 		for (File subFile : file.listFiles()) {
@@ -147,9 +141,9 @@ public class FNSS2015 {
 				RegexBasedClassifier eval = new RegexBasedClassifier(evalList.get(1), evalList.get(0));
 				StatisticalContractBasedClassifier sbc = new StatisticalContractBasedClassifier(evalList.get(1),
 						evalList.get(0));
-				double match = ma.nextDouble();
-				double mistmatch = mi.nextDouble();
-				double penalty = p.nextDouble();
+				double match = ma.nextUniform(1, 10);
+				double mistmatch = mi.nextUniform(-1, 0);
+				double penalty = p.nextUniform(-2, -1);
 
 				amaa.getPairAlignmentAlgorithm().setMatch(match);
 				amaa.getPairAlignmentAlgorithm().setPenalty(penalty);

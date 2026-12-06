@@ -17,7 +17,7 @@
 
 package com.rocaweb.ui.models
 
-import javax.inject._
+import jakarta.inject._
 import java.io.File
 import java.io.IOException
 import java.nio.file.Paths

@@ -23,8 +23,7 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import com.rocaweb.commons.configuration.IConfiguration;
 
-import cern.jet.random.Uniform;
-import cern.jet.random.engine.RandomSeedGenerator;
+import org.apache.commons.math3.random.RandomDataGenerator;
 
 /**
  * This class summarize all the parameters of a pair alignment algorithm.
@@ -72,14 +71,10 @@ public class AlignmentAParameters extends AlgorithmParameters {
 	/** The name of the fuction to use for the alignment */
 	private String functionName = "Complete";
 
-	private RandomSeedGenerator rsg = new RandomSeedGenerator();
-	private int seed = rsg.nextSeed();
-	private int seed1 = rsg.nextSeed();
-	private int seed2 = rsg.nextSeed();
-
-	private Uniform ma = new Uniform(1, 1, seed);
-	private Uniform mi = new Uniform(-1, 1, seed1);
-	private Uniform p = new Uniform(-2, 0, seed2);
+	// RNG state is not configuration: transient so it is never serialized.
+	private transient RandomDataGenerator ma = new RandomDataGenerator();
+	private transient RandomDataGenerator mi = new RandomDataGenerator();
+	private transient RandomDataGenerator p = new RandomDataGenerator();
 
 	public AlignmentAParameters() {
 
@@ -257,9 +252,9 @@ public class AlignmentAParameters extends AlgorithmParameters {
 
 	@Override
 	public void randomlyGenerateParamValues() {
-		this.setMatch(ma.nextDouble());
-		this.setMismatch(mi.nextDouble());
-		this.setPenalty(p.nextDouble());
+		this.setMatch(ma.nextUniform(1, 1));
+		this.setMismatch(mi.nextUniform(-1, 1));
+		this.setPenalty(p.nextUniform(-2, 0));
 
 	}
 

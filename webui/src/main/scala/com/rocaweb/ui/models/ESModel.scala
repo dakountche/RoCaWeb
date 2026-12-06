@@ -16,17 +16,16 @@
  ******************************************************************************/
 package com.rocaweb.ui.models
 
-import scala.collection.JavaConversions.`deprecated asScalaBuffer`
-
 import org.apache.commons.vfs2.FileObject
 
 import com.rocaweb.commons.fs.FSManager
-import com.rocaweb.commons.recording.ElasticSearchConnector
+import com.rocaweb.commons.recording.ElasticLogSource
+import com.rocaweb.commons.recording.LogSource
 import com.rocaweb.ui.controllers.RocawebConfiguration
 
-import javax.inject.Inject
+import jakarta.inject.Inject
 import play.api.Logger
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 /**
  * Manages the integration of Elasticsearch in RoCaWeb
@@ -35,15 +34,8 @@ import scala.collection.JavaConverters._
  */
 class ESModel @Inject() (configuration: play.api.Configuration) extends RocawebConfiguration(configuration) {
 
-  /**
-   * The Elasticsearch index type
-   */
-  val elasticindextype: String = getConfiguration("rocaweb.elastic.index.type")
+  private val logger: play.api.Logger = play.api.Logger(getClass)
 
-  /**
-   * The Elasticsearch cluster
-   */
-  val elasticcluster: String = getConfiguration("rocaweb.elastic.cluster")
 
   /**
    * The search pattern for ModSecurity logs
@@ -54,8 +46,8 @@ class ESModel @Inject() (configuration: play.api.Configuration) extends RocawebC
    * Lists the available indexes in Elasticsearch
    */
   def listindex(): List[String] = {
-    val esc: ElasticSearchConnector = new ElasticSearchConnector(elastichost, elasticport.toInt, elasticcluster, elasticindextype);
-    val list: List[String] = esc.getIndexFromPattern(elasticpattern).toList
+    val esc: LogSource = new ElasticLogSource(elastichost, elasticport.toInt)
+    val list: List[String] = esc.getIndexFromPattern(elasticpattern).asScala.toList
     esc.close()
     list
   }
@@ -65,21 +57,23 @@ class ESModel @Inject() (configuration: play.api.Configuration) extends RocawebC
    */
   def clusterizeESInputinVFS(index: String) = {
 
-    val esc: ElasticSearchConnector = new ElasticSearchConnector(elastichost, elasticport.toInt, elasticcluster, elasticindextype);
+    val esc: LogSource = new ElasticLogSource(elastichost, elasticport.toInt)
 
     var newfold: String = "file:///" + rocaweb.getAbsolutepath(clusteringdir);
 
-    Logger.debug(s"Starting clusterizing in folder $newfold")
+    logger.debug(s"Starting clusterizing in folder $newfold")
 
-    var fo: FileObject = FSManager.resolveFile(newfold);
+    // resolve() is URL-aware; resolveFile() would treat the file:/// URL as a
+    // relative plain path (legacy bug: clustering wrote to a bogus directory).
+    var fo: FileObject = FSManager.resolve(newfold);
 
-    esc.parseByUrlBySiteFromES(index, fo);
+    esc.parseByUrlBySite(index, fo);
 
     FSManager.close(fo)
 
     esc.close();
 
-    Logger.debug(s"Finished clusterizing $index")
+    logger.debug(s"Finished clusterizing $index")
 
   }
 

@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.ui.models
 
-import javax.inject._
+import jakarta.inject._
 import java.io.File
 import java.io.IOException
 import java.nio.file.Paths
@@ -24,7 +24,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 
 import com.rocaweb.ui.misc.PDMLTinyChecker
-import play.api.{ Play, Logger }
+import play.api.Logger
 import org.apache.commons.vfs2.VFS;
 import org.apache.commons.vfs2.FileObject;
 import com.rocaweb.commons.recording.PDMLReader
@@ -39,9 +39,12 @@ import com.rocaweb.ui.exceptions._
 
 class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends RocawebConfiguration(configuration) {
 
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
+
   def save(content: File, filename: String) = {
     if (PDMLTinyChecker.isPDML(content.getAbsolutePath) == false) {
-      Logger.warn(s"Uploaded file $filename does not match pdml schema, removing file")
+      logger.warn(s"Uploaded file $filename does not match pdml schema, removing file")
       content.delete()
       throw new NotPDMLException("Invalid pdml file")
     }
@@ -51,7 +54,7 @@ class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends Ro
     val bresult = content.renameTo(new File(s"" + pdmldir + "/" + newFileName))
     if (!bresult) throw new Error("other filesystem exceptions")
 
-    Logger.info(s"moved $filename to " + pdmldir + "/" + newFileName)
+    logger.info(s"moved $filename to " + pdmldir + "/" + newFileName)
   }
 
   def list(): List[File] = {
@@ -61,7 +64,7 @@ class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends Ro
 
   def get(file: String): File = {
     var f = Paths.get(file).getFileName.toString
-    Logger.debug(s"Getting file $file")
+    logger.debug(s"Getting file $file")
     if (!f.equals(file)) {
       throw new MalformedParameterException(file + " is not a valid parameter")
     }
@@ -75,25 +78,27 @@ class PDMLCrudModel @Inject() (configuration: play.api.Configuration) extends Ro
 
     var newfold: String = "file:///" + rocaweb.getAbsolutepath(clusteringdir);
 
-    Logger.debug(s"Starting clusterizing in folder $newfold")
+    logger.debug(s"Starting clusterizing in folder $newfold")
 
     var filein = get(filename)
 
-    var fo: FileObject = FSManager.resolveFile(newfold);
+    // resolve() is URL-aware; resolveFile() would treat the file:/// URL as a
+    // relative plain path (legacy bug: clustering wrote to a bogus directory).
+    var fo: FileObject = FSManager.resolve(newfold);
 
     PDMLReader.parsePostsandGetsByUrlBySiteByXPathWithSax(filein, fo);
 
     FSManager.close(fo)
 
-    Logger.debug(s"Finished clusterizing $filein")
+    logger.debug(s"Finished clusterizing $filein")
 
   }
 
-  def removeInput(file: String) {
+  def removeInput(file: String): Unit = {
 
     var fo: FileObject = rocaweb.globalpersistentfolder.resolveFile("pdml/" + file)
     fo.delete()
-    Logger.info(s"removing input data $file")
+    logger.info(s"removing input data $file")
   }
 
 }

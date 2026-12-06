@@ -27,8 +27,8 @@ import com.rocaweb.learning.parameters.AbstractAlgorithmParameters;
 import com.rocaweb.learning.parameters.AttributeLengthParameters;
 import com.rocaweb.learning.parameters.DefaultLearningAParameters;
 
-import cern.colt.list.DoubleArrayList;
-import cern.jet.stat.Descriptive;
+import org.apache.commons.math3.stat.StatUtils;
+import org.apache.commons.math3.util.ResizableDoubleArray;
 
 /**
  * @author Djibrilla Amadou Kountche
@@ -69,9 +69,9 @@ public abstract class AbstractLengthAlgorithm<T extends AbstractLengthStatistics
 	 */
 	protected T calculateMeanAndStd(List<String> sequences) {
 		this.setSequences(sequences);
-		DoubleArrayList lengths = new DoubleArrayList();
+		ResizableDoubleArray lengths = new ResizableDoubleArray();
 		for (String sequence : sequences) {
-			lengths.add((double) sequence.length());
+			lengths.addElement((double) sequence.length());
 		}
 
 		return createLengthStatistics(lengths);
@@ -85,11 +85,13 @@ public abstract class AbstractLengthAlgorithm<T extends AbstractLengthStatistics
 	 *            of the sequences
 	 * @return the model
 	 */
-	private T createLengthStatistics(DoubleArrayList lengths) {
-		double mean = Descriptive.mean(lengths);
-		double variance = Descriptive.variance(lengths.size(), Descriptive.sum(lengths),
-				Descriptive.sumOfSquares(lengths));
-		double std = Descriptive.standardDeviation(variance);
+	private T createLengthStatistics(ResizableDoubleArray lengths) {
+		double[] values = lengths.getElements();
+		double mean = StatUtils.mean(values);
+		double sum = StatUtils.sum(values);
+		// Sample variance, matching the former Colt Descriptive.variance formula.
+		double variance = (StatUtils.sumSq(values) - sum * sum / values.length) / (values.length - 1);
+		double std = Math.sqrt(variance);
 
 		T ls = create(mean, std);
 		logger.trace(ls.toString());

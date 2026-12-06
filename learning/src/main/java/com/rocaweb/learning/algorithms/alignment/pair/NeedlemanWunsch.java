@@ -25,8 +25,8 @@ import org.apache.commons.lang3.tuple.Pair;
 import com.rocaweb.learning.data.alignment.PairAlignment;
 import com.rocaweb.learning.utils.LearningUtils;
 
-import cern.colt.matrix.DoubleMatrix1D;
-import cern.colt.matrix.DoubleMatrix2D;
+import org.apache.commons.math3.linear.RealVector;
+import org.apache.commons.math3.linear.RealMatrix;
 
 /**
  * Implementation of the Needleman-Wunsch algorithm.
@@ -91,10 +91,10 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 		boolean decision;
 		while (sizeFirst > 0 && sizeSecond > 0) {
 
-			currentScore = valueOf(getScoreMatrix().get(sizeFirst, sizeSecond));
-			diagonalScore = valueOf(getScoreMatrix().get(sizeFirst - 1, sizeSecond - 1));
-			upScore = valueOf(getScoreMatrix().get(sizeFirst, sizeSecond - 1));
-			leftScore = valueOf(getScoreMatrix().get(sizeFirst - 1, sizeSecond));
+			currentScore = valueOf(getScoreMatrix().getEntry(sizeFirst, sizeSecond));
+			diagonalScore = valueOf(getScoreMatrix().getEntry(sizeFirst - 1, sizeSecond - 1));
+			upScore = valueOf(getScoreMatrix().getEntry(sizeFirst, sizeSecond - 1));
+			leftScore = valueOf(getScoreMatrix().getEntry(sizeFirst - 1, sizeSecond));
 
 			// The two characters matches or mismatches
 			decision = false;
@@ -172,7 +172,7 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	}
 
 	public List<String> align() {
-		return nw(getScoreMatrix().rows() - 1, getScoreMatrix().columns() - 1);
+		return nw(getScoreMatrix().getRowDimension() - 1, getScoreMatrix().getColumnDimension() - 1);
 	}
 
 	/**
@@ -192,7 +192,7 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	}
 
 	@Override
-	public DoubleMatrix2D getScoreMatrix() {
+	public RealMatrix getScoreMatrix() {
 
 		return getScoreMatrix(getPenalty(), getPenalty(), getPenalty());
 	}
@@ -227,27 +227,27 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	public List<String> beginningOfFirstString() {
 		clearScoreMatrix();
 		setScoreMatrix(getScoreMatrix(0, getPenalty(), getPenalty()));
-		return nw(getScoreMatrix().rows() - 1, getScoreMatrix().columns() - 1);
+		return nw(getScoreMatrix().getRowDimension() - 1, getScoreMatrix().getColumnDimension() - 1);
 	}
 
 	public List<String> beginningOfSecondSequence() {
 		clearScoreMatrix();
 		setScoreMatrix(getScoreMatrix(getPenalty(), 0, getPenalty()));
-		return nw(getScoreMatrix().rows() - 1, getScoreMatrix().columns() - 1);
+		return nw(getScoreMatrix().getRowDimension() - 1, getScoreMatrix().getColumnDimension() - 1);
 	}
 
 	public List<String> endOfFirstString() {
 		clearScoreMatrix();
-		DoubleMatrix1D lastRow = getScoreMatrix().viewRow(getScoreMatrix().rows() - 1);
+		RealVector lastRow = getScoreMatrix().getRowVector(getScoreMatrix().getRowDimension() - 1);
 		int position = getThePositionOfTheMaxValue(lastRow);
 		return nw(getTheFirst().length(), position);
 	}
 
 	public List<String> endOfSecondSequence() {
 		clearScoreMatrix();
-		DoubleMatrix1D lastColumn = getScoreMatrix().viewColumn(getScoreMatrix().columns() - 1);
+		RealVector lastColumn = getScoreMatrix().getColumnVector(getScoreMatrix().getColumnDimension() - 1);
 		int posi = getThePositionOfTheMaxValue(lastColumn);
-		return nw(lastColumn.size() - 1, posi);
+		return nw(lastColumn.getDimension() - 1, posi);
 	}
 
 	/**
@@ -288,12 +288,12 @@ public class NeedlemanWunsch extends AbstractPairAlignmentAlgorithm {
 	 *            the vector to search in
 	 * @return the index of the maximum value.
 	 */
-	private int getThePositionOfTheMaxValue(DoubleMatrix1D values) {
-		double max = values.get(0);
+	private int getThePositionOfTheMaxValue(RealVector values) {
+		double max = values.getEntry(0);
 		int iPosmax = 0;
-		for (int i = 1; i < values.size(); i++) {
-			if (max <= values.get(i)) {
-				max = values.get(i);
+		for (int i = 1; i < values.getDimension(); i++) {
+			if (max <= values.getEntry(i)) {
+				max = values.getEntry(i);
 				iPosmax = i;
 			}
 		}

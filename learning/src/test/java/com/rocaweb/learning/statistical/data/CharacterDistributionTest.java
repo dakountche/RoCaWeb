@@ -16,7 +16,7 @@
  ******************************************************************************/
 package com.rocaweb.learning.statistical.data;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.rocaweb.learning.data.statistical.CharacterDistribution;
 

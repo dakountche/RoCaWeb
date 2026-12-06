@@ -17,7 +17,7 @@
 
 package com.rocaweb.ui.controllers
 
-import javax.inject._
+import jakarta.inject._
 import play.api._
 import play.api.mvc._
 
@@ -28,7 +28,7 @@ class HomeController @Inject() (cc: ControllerComponents, config: play.api.Confi
    * Create an Action to access the Dashboard of RoCaweb
    */
   def dashboard = Action {
-    Ok(views.html.dashboard(getKibanaHost, getKibanaPort, ""))
+    Ok(views.html.dashboard(getKibanaHost(), getKibanaPort(), ""))
   }
 
   /**
@@ -102,7 +102,7 @@ class HomeController @Inject() (cc: ControllerComponents, config: play.api.Confi
    * Creates an Action to visualize the current state of the RoCaWeb Agent
    */
   def agent = Action {
-    Ok(views.html.agent(getAgentHost, getAgentPort))
+    Ok(views.html.agent(getAgentHost(), getAgentPort()))
   }
   /**
    * Creates a view to visualze the documentation related to RoCaWeb

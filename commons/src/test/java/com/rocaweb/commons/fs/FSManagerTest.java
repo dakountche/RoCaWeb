@@ -22,7 +22,7 @@ import java.net.URISyntaxException;
 
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author Djibrilla AMADOU KOUNTCHE

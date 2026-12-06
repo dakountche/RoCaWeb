@@ -17,7 +17,7 @@
 package com.rocaweb.ui.models
 
 
-import javax.inject._
+import jakarta.inject._
 import scala.io.Source
 import org.apache.commons.vfs2.FileObject
 import org.apache.commons.vfs2.VFS
@@ -35,6 +35,9 @@ import com.rocaweb.ui.controllers.RocawebConfiguration
  */
 
 class TreeViews @Inject() (configuration: play.api.Configuration) extends RocawebConfiguration(configuration) {
+
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
 
   var fo: FileObject = null
 
@@ -73,9 +76,9 @@ class TreeViews @Inject() (configuration: play.api.Configuration) extends Rocawe
   def getNodeContent(path: String): String = {
     var answer = ""
 
-    Logger.debug(FSManager.getURL(fo).toString())
+    logger.debug(FSManager.getURL(fo).toString())
     var file: FileObject = FSManager.resolveFromBase(fo, "." + path)
-    Logger.debug(FSManager.getURL(file).getPath)
+    logger.debug(FSManager.getURL(file).getPath)
 
     answer = FSManager.read(file)
 

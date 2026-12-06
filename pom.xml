@@ -9,19 +9,16 @@
 	<packaging>pom</packaging>
 
 	<name>RoCaWeb Maven Parent</name>
-	<description>RoCaWeb is a project between IMT Atlantique (ex. Télécom Bretagne) and Kereval financed by the RAPID grant. </description>
+	<description>RoCaWeb is a specification-based web application firewall financed by the RAPID grant. </description>
 	<url>https://github.com/dakountche/RoCaWeb.git</url>
-	<organization>
-		<name>IMT Atlantique Bretagne Pays De La Loire</name>
-		<url>https://www.imt-atlantique.fr/</url>
-	</organization>
 
 
 	<properties>
 		<gpg.skip>true</gpg.skip>
 		<test.include>**/*Test.java</test.include>
-		<animal.sniffer.version>1.16</animal.sniffer.version>
+		<maven.compiler.release>21</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<junit.version>5.14.5</junit.version>
 	</properties>
 	<inceptionYear>2014</inceptionYear>
 	<licenses>
@@ -31,9 +28,7 @@
 			<distribution>repo</distribution>
 		</license>
 	</licenses>
-	<prerequisites>
-		<maven>3.0.3</maven>
-	</prerequisites>
+	<!-- Minimum Maven/Java versions are enforced by maven-enforcer-plugin below. -->
 	<scm>
 		<connection>scm:https://github.com/dakountche/RoCaWeb.git</connection>
 		<developerConnection>scm:https://github.com/dakountche/RoCaWeb.git</developerConnection>
@@ -59,8 +54,6 @@
 				<role>developer</role>
 				<role>owner</role>
 			</roles>
-			<organization>IMT Atlantique Bretagne Pays De La Loire</organization>
-			<organizationUrl>https://www.imt-atlantique.fr/</organizationUrl>
 		</developer>
 
 		<developer>
@@ -68,8 +61,6 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-			<organization>Kereval</organization>
-			<organizationUrl>http://www.kereval.com</organizationUrl>
 		</developer>
 
 		<developer>
@@ -77,8 +68,6 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-			<organization>Kereval</organization>
-			<organizationUrl>http://www.kereval.com</organizationUrl>
 		</developer>
 
 		<developer>
@@ -86,8 +75,6 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-			<organization>Kereval</organization>
-			<organizationUrl>http://www.kereval.com</organizationUrl>
 		</developer>
 
 		<developer>
@@ -95,16 +82,15 @@
 			<roles>
 				<role>developer</role>
 			</roles>
-			<organization>Eurecom Sophia-Antipolis - IMT Atlantique</organization>
-			<organizationUrl>https://www.imt-atlantique.fr/</organizationUrl>
 		</developer>
 
 	</developers>
 
+	<!-- webui is built with sbt (see webui/build.sbt); it consumes commons and
+	     learning from the local Maven repository. Do not re-add it here. -->
 	<modules>
 		<module>commons</module>
 		<module>learning</module>
-		<module>webui</module>
 	</modules>
 
 
@@ -113,7 +99,7 @@
 
 			<plugin>
 				<artifactId>maven-gpg-plugin</artifactId>
-				<version>1.6</version>
+				<version>3.2.8</version>
 				<executions>
 					<execution>
 						<id>sign-artifacts</id>
@@ -125,6 +111,30 @@
 				</executions>
 			</plugin>
 
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-enforcer-plugin</artifactId>
+				<version>3.7.0</version>
+				<executions>
+					<execution>
+						<id>enforce-versions</id>
+						<goals>
+							<goal>enforce</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<requireMavenVersion>
+									<version>[3.9,)</version>
+								</requireMavenVersion>
+								<requireJavaVersion>
+									<version>[21,)</version>
+								</requireJavaVersion>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
 		</plugins>
 
 		<pluginManagement>
@@ -132,21 +142,20 @@
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-compiler-plugin</artifactId>
-					<version>3.7.0</version>
+					<version>3.15.0</version>
 					<configuration>
-						<source>1.8</source>
-						<target>1.8</target>
+						<release>${maven.compiler.release}</release>
 					</configuration>
 				</plugin>
 
 				<plugin>
 					<artifactId>maven-jar-plugin</artifactId>
-					<version>3.0.2</version>
+					<version>3.5.1</version>
 
 				</plugin>
 				<plugin>
 					<artifactId>maven-source-plugin</artifactId>
-					<version>3.0.1</version>
+					<version>3.3.1</version>
 					<executions>
 						<execution>
 							<id>attach-sources</id>
@@ -158,32 +167,15 @@
 					</executions>
 
 				</plugin>
-				<plugin>
-					<groupId>org.codehaus.mojo</groupId>
-					<artifactId>animal-sniffer-maven-plugin</artifactId>
-					<version>${animal.sniffer.version}</version>
-					<configuration>
-						<signature>
-							<groupId>org.codehaus.mojo.signature</groupId>
-							<artifactId>java18</artifactId>
-							<version>1.0</version>
-						</signature>
-					</configuration>
-					<executions>
-						<execution>
-							<id>check-java-version-compatibility</id>
-							<phase>test</phase>
-							<goals>
-								<goal>check</goal>
-							</goals>
-						</execution>
-					</executions>
-				</plugin>
+				<!-- animal-sniffer removed: maven.compiler.release already guarantees
+				     API compatibility with the target JDK. -->
 				<plugin>
 					<artifactId>maven-javadoc-plugin</artifactId>
-					<version>2.10.4</version>
+					<version>3.11.3</version>
 					<configuration>
 						<notimestamp>true</notimestamp>
+						<!-- Legacy javadoc contains invalid HTML; tighten once cleaned up. -->
+						<doclint>none</doclint>
 					</configuration>
 					<executions>
 						<execution>
@@ -197,15 +189,15 @@
 				</plugin>
 				<plugin>
 					<artifactId>maven-dependency-plugin</artifactId>
-					<version>3.0.2</version>
+					<version>3.10.0</version>
 				</plugin>
 				<plugin>
 					<artifactId>maven-antrun-plugin</artifactId>
-					<version>1.8</version>
+					<version>3.1.0</version>
 				</plugin>
 				<plugin>
 					<artifactId>maven-surefire-plugin</artifactId>
-					<version>2.20.1</version>
+					<version>3.6.1</version>
 					<configuration>
 						<includes>
 							<include>${test.include}</include>
@@ -215,9 +207,20 @@
 
 
 				<plugin>
-					<groupId>org.codehaus.mojo</groupId>
+					<groupId>org.sonarsource.scanner.maven</groupId>
 					<artifactId>sonar-maven-plugin</artifactId>
-					<version>2.7.1</version>
+					<version>5.9.0.7382</version>
+				</plugin>
+
+				<!-- OWASP dependency-check: run manually with
+				     mvn dependency-check:check  (downloads the NVD database on first run). -->
+				<plugin>
+					<groupId>org.owasp</groupId>
+					<artifactId>dependency-check-maven</artifactId>
+					<version>12.2.2</version>
+					<configuration>
+						<failBuildOnCVSS>8</failBuildOnCVSS>
+					</configuration>
 				</plugin>
 
 			</plugins>
@@ -235,35 +238,42 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- BOM: align all JUnit 5 modules. -->
+			<dependency>
+				<groupId>org.junit</groupId>
+				<artifactId>junit-bom</artifactId>
+				<version>${junit.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+
 			<dependency>
 				<groupId>org.apache.logging.log4j</groupId>
 				<artifactId>log4j-api</artifactId>
-				<version>2.8</version>
+				<version>2.24.3</version>
 			</dependency>
 			<dependency>
 				<groupId>org.apache.logging.log4j</groupId>
 				<artifactId>log4j-core</artifactId>
-				<version>2.8</version>
+				<version>2.24.3</version>
 			</dependency>
 
 			<dependency>
-				<groupId>commons-configuration</groupId>
-				<artifactId>commons-configuration</artifactId>
-				<version>1.10</version>
+				<groupId>org.apache.commons</groupId>
+				<artifactId>commons-configuration2</artifactId>
+				<version>2.15.1</version>
 			</dependency>
-
-
 
 			<dependency>
 				<groupId>commons-io</groupId>
 				<artifactId>commons-io</artifactId>
-				<version>2.5</version>
+				<version>2.22.0</version>
 			</dependency>
 
 			<dependency>
 				<groupId>org.apache.commons</groupId>
 				<artifactId>commons-lang3</artifactId>
-				<version>3.1</version>
+				<version>3.22.0</version>
 			</dependency>
 
 			<dependency>
@@ -275,59 +285,44 @@
 			<dependency>
 				<groupId>commons-cli</groupId>
 				<artifactId>commons-cli</artifactId>
-				<version>1.4</version>
+				<version>1.11.0</version>
 			</dependency>
 
 			<dependency>
 				<groupId>org.apache.commons</groupId>
 				<artifactId>commons-vfs2</artifactId>
-				<version>2.1</version>
+				<version>2.10.0</version>
 			</dependency>
 
 
 			<dependency>
 				<groupId>com.google.guava</groupId>
 				<artifactId>guava</artifactId>
-				<version>21.0</version>
+				<version>33.8.0-jre</version>
 			</dependency>
 
 			<dependency>
 				<groupId>com.google.code.gson</groupId>
 				<artifactId>gson</artifactId>
-				<version>2.8.0</version>
+				<version>2.13.2</version>
 			</dependency>
-
-
 
 			<dependency>
 				<groupId>org.jdom</groupId>
 				<artifactId>jdom2</artifactId>
-				<version>2.0.6</version>
+				<version>2.0.6.1</version>
 			</dependency>
 
+			<!-- commons-httpclient 3.1 removed: unused in the codebase.
+			     Use Apache HttpClient 5 if an HTTP client is ever needed. -->
 
-			<dependency>
-				<groupId>junit</groupId>
-				<artifactId>junit</artifactId>
-				<version>4.12</version>
-			</dependency>
-
-			<dependency>
-				<groupId>commons-httpclient</groupId>
-				<artifactId>commons-httpclient</artifactId>
-				<version>3.1</version>
-			</dependency>
-
-			<dependency>
-				<groupId>colt</groupId>
-				<artifactId>colt</artifactId>
-				<version>1.2.0</version>
-			</dependency>
+			<!-- Colt removed in Phase 3: replaced by commons-math3
+			     (ResizableDoubleArray, RealMatrix, StatUtils, RandomDataGenerator). -->
 
 			<dependency>
 				<groupId>nz.ac.waikato.cms.weka</groupId>
 				<artifactId>weka-dev</artifactId>
-				<version>3.9.2</version>
+				<version>3.9.7</version>
 			</dependency>
 
 			<dependency>
@@ -336,28 +331,24 @@
 				<version>4.1.0</version>
 			</dependency>
 
+			<!-- ELKI 0.8.x is not published to Maven Central; 0.7.5 is the latest
+			     available. Keep/remove decision belongs to Phase 3. -->
 			<dependency>
 				<groupId>de.lmu.ifi.dbs.elki</groupId>
 				<artifactId>elki</artifactId>
-				<version>0.7.1</version>
+				<version>0.7.5</version>
 			</dependency>
 
 			<dependency>
 				<groupId>de.lmu.ifi.dbs.elki</groupId>
 				<artifactId>elki-libsvm</artifactId>
-				<version>0.7.1</version>
+				<version>0.7.5</version>
 			</dependency>
 
 			<dependency>
 				<groupId>com.github.takawitter</groupId>
 				<artifactId>trie4j</artifactId>
-				<version>0.9.6</version>
-			</dependency>
-
-			<dependency>
-				<groupId>org.scala-tools</groupId>
-				<artifactId>maven-scala-plugin</artifactId>
-				<version>2.15.2</version>
+				<version>0.9.10</version>
 			</dependency>
 
 		</dependencies>
@@ -373,44 +364,12 @@
 		</plugins>
 	</reporting>
 
-	<profiles>
-		<profile>
-			<id>jdk8</id>
-			<activation>
-				<jdk>[1.8,)</jdk>
-			</activation>
-			<!-- Disable doclint under JDK 8 -->
-			<reporting>
-				<plugins>
-					<plugin>
-						<groupId>org.apache.maven.plugins</groupId>
-						<artifactId>maven-javadoc-plugin</artifactId>
-						<configuration>
-							<additionalparam>-Xdoclint:-html</additionalparam>
-						</configuration>
-					</plugin>
-				</plugins>
-			</reporting>
-			<build>
-				<plugins>
-					<plugin>
-						<groupId>org.apache.maven.plugins</groupId>
-						<artifactId>maven-javadoc-plugin</artifactId>
-						<configuration>
-							<additionalparam>-Xdoclint:-html</additionalparam>
-						</configuration>
-					</plugin>
-				</plugins>
-			</build>
-		</profile>
-	</profiles>
-
 	<issueManagement>
 		<system>GitHub Issues</system>
 		<url>https://github.com/dakountche/RoCaWeb/issues</url>
 	</issueManagement>
 	<ciManagement>
-		<system>Travis CI</system>
-		<url>https://travis-ci.org/damadouk/RoCaWeb</url>
+		<system>GitHub Actions</system>
+		<url>https://github.com/dakountche/RoCaWeb/actions</url>
 	</ciManagement>
 </project>

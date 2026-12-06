@@ -16,13 +16,12 @@
  ******************************************************************************/
 package com.rocaweb.ui.controllers
 
-import javax.inject._
+import jakarta.inject._
 import java.io.File
 import com.rocaweb.ui.models.PreprocessedDataModel
 import com.rocaweb.ui.models.TreeViews
 import play.api.mvc._
 import play.api.libs.json._
-import play.mvc.Http.Request._
 import play.api.Logger
 import com.rocaweb.ui.models.PreprocessedDataModel
 
@@ -32,11 +31,14 @@ import com.rocaweb.ui.models.PreprocessedDataModel
  */
 class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
 
-  def index(idwww: String, rule: String) = Action { request =>
-    val path = request.path
-    // Logger.info("Trying to fetch: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
+  private val logger: play.api.Logger = play.api.Logger(getClass)
 
-    Logger.info("Clusterization in progress:" + idwww + ":" + rule);
+
+  def index(idwww: String, rule: String) = Action { (request: Request[AnyContent]) =>
+    val path = request.path
+    // logger.info("Trying to fetch: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
+
+    logger.info("Clusterization in progress:" + idwww + ":" + rule);
     try {
       (idwww, rule) match {
         case (null, null) => Ok(Json.parse(rocaweb.getClusterized())).as(JSON)
@@ -46,10 +48,10 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
       }
     } catch {
       case e @ (_: java.net.MalformedURLException | _: java.io.FileNotFoundException) =>
-        Logger.error(e.toString + ":" + e.getMessage); NotFound(Json.toJson("Bad URI given")).as(JSON)
+        logger.error(e.toString + ":" + e.getMessage); NotFound(Json.toJson("Bad URI given")).as(JSON)
       case e: java.net.UnknownHostException =>
-        Logger.error("Unable to call ares"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
-      case e: Throwable => Logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e + ":" + e.getMessage)).as(JSON)
+        logger.error("Unable to call ares"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
+      case e: Throwable => logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
     }
   }
 
@@ -65,48 +67,48 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
 
       Ok(treeviews.getInputDataTreeView("test")).as("application/octet-stream")
     } catch {
-      case e: Throwable => Logger.error(e.getMessage); NotFound(e.getMessage)
+      case e: Throwable => logger.error(e.getMessage); NotFound(e.getMessage)
     }
   }
 
-  def setTree = Action { request: Request[AnyContent] =>
+  def setTree = Action { (request: Request[AnyContent]) =>
 
     val filename: String = getFromRequestBody(request, "file")
 
-    Logger.info(s"Clusterizing input data $filename")
+    logger.info(s"Clusterizing input data $filename")
 
     treeviews.importNewTreeView(filename)
     Ok(Json.toJson(true)).as(JSON)
 
   }
 
-  def getNode = Action { request: Request[AnyContent] =>
+  def getNode = Action { (request: Request[AnyContent]) =>
 
     val path: String = getFromRequestBody(request, "node")
 
-    Logger.info(s"Getting node $path")
+    logger.info(s"Getting node $path")
 
     var result: String = treeviews.getNodeContent(path)
     Ok(Json.toJson(result)).as(JSON)
 
   }
 
-  def saveNode = Action { request: Request[AnyContent] =>
+  def saveNode = Action { (request: Request[AnyContent]) =>
     val body = request.body
     // val path :String = body.get("node").get(0)
 
-    Logger.info("Saving Node")
+    logger.info("Saving Node")
 
     //var result :String= TreeViews.getNodeContent(path)
     Ok(Json.toJson("OK")).as(JSON)
 
   }
 
-  def removePreprocessed = Action { request: Request[AnyContent] =>
+  def removePreprocessed = Action { (request: Request[AnyContent]) =>
 
     val file: String = getFromRequestBody(request, "file")
 
-    Logger.info("Removing preprocessed data")
+    logger.info("Removing preprocessed data")
     preprocesseddatamodel.removePreprocessed(file)
     Ok(Json.toJson("OK")).as(JSON)
 

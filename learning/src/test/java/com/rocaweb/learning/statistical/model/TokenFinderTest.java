@@ -19,9 +19,9 @@
  */
 package com.rocaweb.learning.statistical.model;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.google.common.collect.Lists;
 import com.rocaweb.learning.algorithms.grammatical.TokenFinder;

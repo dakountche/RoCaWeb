@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdml version="0" creator="rocaweb-test">
+  <packet num="1" len="120" caplen="120" timestamp="1600000000.000000">
+    <proto name="http" longname="Hypertext Transfer Protocol" size="120" pos="0">
+      <field name="http.request" showname="GET / HTTP/1.1" size="16" pos="0"/>
+      <field name="http.host" showname="Host: localhost" size="15" pos="16"/>
+    </proto>
+  </packet>
+</pdml>

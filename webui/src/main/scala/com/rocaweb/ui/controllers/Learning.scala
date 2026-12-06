@@ -17,7 +17,7 @@
 
 package com.rocaweb.ui.controllers
 
-import javax.inject._
+import jakarta.inject._
 import java.io.File
 import play.api._
 import play.api.mvc._
@@ -25,7 +25,6 @@ import play.api.mvc._
 import com.rocaweb.ui.models._
 import play.api.mvc._
 import play.api.libs.json._
-import play.mvc.Http.Request._
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -40,10 +39,13 @@ import java.util.concurrent.Future;
 import java.util.Set
 import play.api.Logger
 import org.apache.commons.vfs2.FileObject;
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import com.rocaweb.commons.utils.Utils
 
 class Learning @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+
+  private val logger: play.api.Logger = play.api.Logger(getClass)
+
 
   val inputKey: String = getConfiguration("rocaweb.ui.html.input")
   val algorithmskey: String = getConfiguration("rocaweb.ui.html.algorithms")
@@ -65,13 +67,13 @@ class Learning @Inject() (cc: ControllerComponents, config: play.api.Configurati
    */
   def listJobs = Action {
 
-    Ok(learningmodel.getListJob).as(JSON)
+    Ok(learningmodel.getListJob()).as(JSON)
   }
 
   /**
    * Launches a Job given the configuration selected by the user
    */
-  def launchNewJob = Action { request: Request[AnyContent] =>
+  def launchNewJob = Action { (request: Request[AnyContent]) =>
 
     val input: String = getFromRequestBody(request, inputKey)
 
@@ -95,11 +97,11 @@ class Learning @Inject() (cc: ControllerComponents, config: play.api.Configurati
    */
   def launchBackEndJob(id: String, config: String, node: String, input: String): Unit = {
 
-    Logger.debug(s"Executing the algorithm $node : $input : $config")
+    logger.debug(s"Executing the algorithm $node : $input : $config")
 
     val learningPath: String = rocaweb.getAbsolutepath(getClusterignDir() + input) + System.getProperty("file.separator")
 
-    Logger.debug(s"Learning path : $learningPath, Learning node : $node")
+    logger.debug(s"Learning path : $learningPath, Learning node : $node")
     var jresults: Set[Future[Contract[_]]] = Worker.specialWorker(config, node, learningPath)
 
     var results = jresults.asScala
