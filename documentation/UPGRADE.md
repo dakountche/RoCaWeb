@@ -1,8 +1,8 @@
-ROADMAP STATUS (2026-12-06): Phases 0-5 executed and verified. Open follow-ups:
-- Phase 2 front-end: Bootstrap 5.3 rewrite, CSP nonces (21 inline onclick handlers), SRI for CDN assets.
-- Phase 4b: WAF engine migration (Coraza + CRS 4 or ModSecurity v3) incl. porting the 4 Lua validators and the rule generator; ModSecurity 2.9 is EOL upstream.
-- 8 pre-existing Java test failures: RESOLVED in follow-up batch 2 (2026-12-06).
-- Relearn demo contract profiles per application (the shipped demo profile is internally inconsistent).
+ROADMAP STATUS (2026-12-06): Phases 0-5, follow-up batches 1-4 (security/correctness, science fixes, evaluation harness, BS5+CSP nonces) and the learning-module TODO phases A-D executed and verified. Open follow-ups:
+- Relearn demo contract profiles per application (the shipped demo profile is internally inconsistent: regex min length 28 vs length mean 7.87).
+- Property-based alignment invariant tests; extend the harness to the token/quality families.
+- Dead-code cleanup (e.g. CommonConfiguration.getModSecurityInstallDir, unused since the Coraza migration).
+- SRI for any future CDN-hosted assets; tighten CSP frame-src.
 
 Follow-up batch 1 — security & correctness quick wins — DONE (2026-12-06)
 [x] XXE hardening: new com.rocaweb.commons.utils.SecureXml (disallow-doctype-decl + external entities off) wired into PDMLReader (JDOM SAXBuilder + SAXParserFactory), XMLConfigurator (hardened DocumentBuilder via configuration2 setDocumentBuilder), PDMLTinyChecker (SchemaFactory/Validator ACCESS_EXTERNAL_* blocked). The shared static SAXBuilder cache (not thread-safe) replaced by per-call hardened builders.
@@ -24,7 +24,30 @@ Root causes found (code bugs, not just stale tests):
 [x] XML/JSON equivalence tests compared an NW-specific example (nw.json, casse=true) against the XML default config; added overridable getXmlJsonConfig() so the equivalence check uses default.json (the true mirror) while algorithm-specific tests keep nw.json.
 [x] New scientific invariants: CSR alignment equal-length/gap-stripping invariants, independent score recomputation (match/mismatch/gap + 3*(L-1) per contiguous-run cell), and a book-parameter test proving the contiguous "two" substring is aligned and rewarded when gaps pay.
 VERIFIED: Java suite 106 tests / 0 failures / 0 errors; webui suite 33/33.
-REMAINING (group 2 follow-up): reproducible evaluation harness (labeled datasets e.g. CSIC-2010, precision/recall reports through Experience), property-based alignment tests, relearning demo profiles per application.
+REMAINING (group 2 follow-up): property-based alignment tests, relearning demo profiles per application. (The reproducible evaluation harness shipped in follow-up batch 3 and was extended in learning phases C-D.)
+
+Learning-module TODO phases A-D — DONE (2026-12-06), commits 9a0ddf3 / 670fa0c / 1b91514 + phase D
+Phase A — stubs & correctness:
+[x] WekaEvaluation.getClassification(): Weka summary + per-class details + confusion matrix (was an auto-generated null stub).
+[x] AMAA tie-break: strict > keeps the earliest equal-scoring candidate (deterministic); tie-heavy determinism test added.
+[x] randomlyGenerateParamValues: base refuses explicitly; AttributeLengthParameters randomizes the threshold; MultipleAlignmentParameters delegates to the pair params; Experience skips unsupported families instead of crashing.
+[x] Test debt: DecisionTreeTest derives the negative-set size from the dataset; AttributeCharacterDistributionTest replaced print-only cases with real assertions (bin invariants, probabilities, normal/skewed validation).
+Phase B — extensibility:
+[x] Format.getFormater: ServiceLoader discovery (META-INF/services) with per-formatter aliases; historical aliases and default fallback preserved; test-classpath DummyFormat proves extensibility.
+[x] LearningExecutor abstraction (sequential + fixed pool) behind per-file learning tasks; parallelism parameter (default 1 = historical behavior); tasks run on isolated algorithm instances with rebuilt parameters (parameters carry mutable aligners); results merged in file order so parallel output == sequential output. No Spark/MapReduce (deliberate decision).
+Phase C — clustering & preprocessing:
+[x] AbstractELKIAlgorithm: shared feature extraction (normalized length + character-class frequencies) + in-memory ELKI database construction.
+[x] DBSCANClusterer: embedded ELKI 0.7.5 DBSCAN (Euclidean, epsilon 0.25, minPts 2); DBIDs mapped to rows via relation order; noise kept as singleton clusters; tiny inputs fall back to one cluster; deterministic partition.
+[x] Preprocessing.createCluster (both overloads) delegates to DBSCAN (were empty-set stubs).
+[x] Separator normalization: mixed separator characters unified to the dominant one before AMAA alignment (deterministic tie-break); single-separator fixtures unchanged.
+[x] Harness: gated clustered-length family (planted traffic groups, DBSCAN partition, per-cluster Chebychev contracts, centroid routing).
+Phase D — structural inference & binning:
+[x] StructuralInference: k-TSS (k-testable string set) grammatical inference (Garcia & Vidal); StructuralGrammar implements Validation (exact membership); StructuralInferenceParameters (k/minCount/regexDepth) with JSON config; simple-name registry resolution; javadoc examples + AMAA comparison filled (the three StructuralInference TODOs).
+[x] StructuralContract: sound bounded regex emission — prefix-constrained positions (first min(regexDepth, k-1)) + alphabet tail + memorized short words; true superset of the language (no false positives). Per-position classes beyond the prefix region are NOT sound (k-TSS recombination shifts characters to new positions and loops beyond training lengths) — documented.
+[x] AMAA(NeedlemanWunsch, MultipleAlignmentParameters) constructor order fixed (parameters before pair aligner; previously NPE without a config file).
+[x] Freedman-Diaconis binning selectable on the ICD model (setBinning("fd"); default fixed6 for rule compatibility; degenerate distributions fall back to fixed6); AttributeCharacterDistribution pass-through; the FD TODO javadoc resolved.
+[x] Harness: gated chardist-fd family + report-only strategy comparisons (k-TSS vs AMAA on a shared labelled corpus; fixed6 vs FD on jittered traffic) in make eval.
+VERIFIED (2026-12-06): Java suite 149 tests / 0 failures; all 4 gated families precision/recall/F1 = 1.0. Comparisons: k-TSS 1.0/1.0 vs AMAA precision 1.0 / recall 0.982 (9 novel-combination anomalies slip through the positional regex); fixed6 1.0/1.0 vs FD precision 0.988 / recall 1.0 on jittered traffic. Agent DetectionOnly smoke unchanged (normal 200; SQLi logged via CRS 942100/949110 + contract id 2).
 
 Dependency upgrade stages 1-3 — DONE (2026-12-06), commits 77bcdb5 / 989bad2 / deac388 / a0144dc
 Stage 1 (patches/minors): log4j 2.24.3→2.26.1; gson 2.13.2→2.15.0 (pom + webui); aliasi-lingpipe 4.1.0→4.1.2-JL1.0; EOL commons-collections 3 removed (single ArrayIterator use → JDK iteration); sbt 1.10.7→1.13.1 (stays 1.x: Play 3.0 plugins are sbt 1.x; sbt 2.x incompatible); maven compiler 3.16.0 / source 3.4.0 / javadoc 3.12.0 / dependency 3.11.0 / antrun 3.2.0. Verified 106 Java + 33 webui.

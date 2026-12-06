@@ -23,9 +23,16 @@ import java.util.Random;
 import java.util.Set;
 
 import com.rocaweb.learning.algorithms.AbstractELKIAlgorithm;
+import com.rocaweb.learning.algorithms.alignment.multipleSequence.AMAA;
+import com.rocaweb.learning.algorithms.alignment.pair.NeedlemanWunsch;
 import com.rocaweb.learning.algorithms.clustering.DBSCANClusterer;
+import com.rocaweb.learning.algorithms.grammatical.StructuralInference;
+import com.rocaweb.learning.data.grammatical.StructuralGrammar;
 import com.rocaweb.learning.data.statistical.ALengthStatistics;
 import com.rocaweb.learning.data.statistical.IdealisedCharacterDistribution;
+import com.rocaweb.learning.parameters.AlignmentAParameters;
+import com.rocaweb.learning.parameters.MultipleAlignmentParameters;
+import com.rocaweb.learning.rules.Regex;
 
 /**
  * Reproducible evaluation harness for the learned contract validators
@@ -93,7 +100,176 @@ public final class EvaluationHarness {
 		results.add(lengthFamily());
 		results.add(charDistFamily());
 		results.add(clusteredFamily());
+		results.add(charDistFdFamily());
 		return results;
+	}
+
+	/**
+	 * Report-only comparisons (not subject to the quality gates): structural
+	 * inference (k-TSS) vs multiple-sequence alignment (AMAA) on the same
+	 * labelled corpus, and fixed6 vs Freedman-Diaconis ICD binning on the same
+	 * varied-shape corpus. The point is the precision/recall trade-off, not a
+	 * pass/fail verdict: alignment generalizes positionally (permissive),
+	 * k-TSS generalizes structurally (strict).
+	 */
+	public List<Result> comparison() {
+		List<Result> results = new ArrayList<>();
+
+		String[] words = { "login", "logs", "edit_event", "delete_event", "add_event", "users", "logout", "log",
+				"mats" };
+		List<String> training = new ArrayList<>();
+		for (int r = 0; r < 5; r++) {
+			for (String w : words) {
+				training.add(w);
+			}
+		}
+		StructuralGrammar grammar = new StructuralInference().process(training);
+
+		// AMAA without a config file: default pair-alignment parameters
+		NeedlemanWunsch nw = new NeedlemanWunsch();
+		nw.setParameters(new AlignmentAParameters());
+		MultipleAlignmentParameters mp = new MultipleAlignmentParameters();
+		mp.setPairAlignmentAlgorithm(nw);
+		AMAA amaa = new AMAA(nw, mp);
+		Iterable<String> aligned = amaa.process(new ArrayList<>(training));
+		Regex regex = new Regex(amaa);
+
+		long ktp = 0, kfp = 0, ktn = 0, kfn = 0;
+		long atp = 0, afp = 0, atn = 0, afn = 0;
+		for (int i = 0; i < samples; i++) {
+			String normal = words[random.nextInt(words.length)];
+			if (grammar.validate(normal)) {
+				ktn++;
+			} else {
+				kfp++;
+			}
+			if (regex.validate(normal, aligned)) {
+				atn++;
+			} else {
+				afp++;
+			}
+			String abnormal = i % 2 == 0 ? randomString(3 + random.nextInt(10))
+					: ATTACKS[random.nextInt(ATTACKS.length)];
+			if (grammar.validate(abnormal)) {
+				kfn++;
+			} else {
+				ktp++;
+			}
+			if (regex.validate(abnormal, aligned)) {
+				afn++;
+			} else {
+				atp++;
+			}
+		}
+		results.add(new Result("ktss-structural", ktp, kfp, ktn, kfn));
+		results.add(new Result("amaa-alignment", atp, afp, atn, afn));
+
+		// Single-shape corpus with small count jitter: the two strategies bin
+		// proportions differently (rank ranges vs value widths), so their
+		// false-positive behavior on near-model traffic differs (report-only).
+		List<String> varied = new ArrayList<>();
+		for (int i = 0; i < samples; i++) {
+			varied.add(jitteredPatternedString(2 + random.nextInt(3)));
+		}
+		IdealisedCharacterDistribution fixed = new IdealisedCharacterDistribution(varied);
+		IdealisedCharacterDistribution fd = new IdealisedCharacterDistribution(varied);
+		fd.setBinning("fd");
+		long ftp = 0, ffp = 0, ftn = 0, ffn = 0;
+		long dtp = 0, dfp = 0, dtn = 0, dfn = 0;
+		for (int i = 0; i < samples; i++) {
+			String normal = jitteredPatternedString(2 + random.nextInt(3));
+			if (fixed.validate(normal)) {
+				ftn++;
+			} else {
+				ffp++;
+			}
+			if (fd.validate(normal)) {
+				dtn++;
+			} else {
+				dfp++;
+			}
+			String abnormal = i % 2 == 0 ? repeat('a', 30 + random.nextInt(40))
+					: repeat('a', 30 + random.nextInt(20)) + randomString(5);
+			if (fixed.validate(abnormal)) {
+				ffn++;
+			} else {
+				ftp++;
+			}
+			if (fd.validate(abnormal)) {
+				dfn++;
+			} else {
+				dtp++;
+			}
+		}
+		results.add(new Result("icd-fixed6", ftp, ffp, ftn, ffn));
+		results.add(new Result("icd-fd", dtp, dfp, dtn, dfn));
+		return results;
+	}
+
+	/**
+	 * Chi-square ICD with Freedman-Diaconis binning. The corpus has a stable
+	 * unequal character shape (proportions 0.3/0.2/0.2/0.1/0.1/0.1) so the FD
+	 * width is non-degenerate (unlike flat distributions, which fall back to
+	 * fixed6) while normals keep the trained shape, as in the fixed6 family.
+	 */
+	private Result charDistFdFamily() {
+		List<String> training = new ArrayList<>();
+		for (int i = 0; i < samples; i++) {
+			training.add(patternedString(2 + random.nextInt(3)));
+		}
+		IdealisedCharacterDistribution model = new IdealisedCharacterDistribution(training);
+		model.setBinning("fd");
+
+		long tp = 0, fp = 0, tn = 0, fn = 0;
+		for (int i = 0; i < samples; i++) {
+			String normal = patternedString(2 + random.nextInt(3));
+			if (model.validate(normal)) {
+				tn++;
+			} else {
+				fp++;
+			}
+			String abnormal = i % 2 == 0 ? repeat('a', 30 + random.nextInt(40))
+					: repeat('a', 30 + random.nextInt(20)) + randomString(5);
+			if (model.validate(abnormal)) {
+				fn++;
+			} else {
+				tp++;
+			}
+		}
+		return new Result("chardist-fd", tp, fp, tn, fn);
+	}
+
+	/** Fixed unequal shape: a×6, b×4, c×4, d×2, e×2, f×2, repeated. */
+	private String patternedString(int reps) {
+		StringBuilder sb = new StringBuilder();
+		for (int r = 0; r < reps; r++) {
+			sb.append(repeat('a', 6)).append(repeat('b', 4)).append(repeat('c', 4)).append(repeat('d', 2))
+					.append(repeat('e', 2)).append(repeat('f', 2));
+		}
+		return sb.toString();
+	}
+
+	/**
+	 * Patterned shape with 1-3 random +/-1 count transfers between characters:
+	 * normals stay close to the trained shape without being identical to it.
+	 */
+	private String jitteredPatternedString(int reps) {
+		int[] counts = { 6 * reps, 4 * reps, 4 * reps, 2 * reps, 2 * reps, 2 * reps };
+		int transfers = 1 + random.nextInt(3);
+		for (int t = 0; t < transfers; t++) {
+			int donor = random.nextInt(counts.length);
+			int receiver = random.nextInt(counts.length);
+			if (donor == receiver || counts[donor] < 2) {
+				continue;
+			}
+			counts[donor]--;
+			counts[receiver]++;
+		}
+		StringBuilder sb = new StringBuilder();
+		for (int c = 0; c < counts.length; c++) {
+			sb.append(repeat((char) ('a' + c), counts[c]));
+		}
+		return sb.toString();
 	}
 
 	/** Chebychev length contract (demo model: mean 7.87, std 2.502, thr 0.1). */
@@ -312,6 +488,21 @@ public final class EvaluationHarness {
 		return sb.toString();
 	}
 
+	/** Report-only comparison section (k-TSS vs AMAA, fixed6 vs FD binning). */
+	public static String comparisonMarkdown(List<Result> comparison, long seed, int samples) {
+		StringBuilder sb = new StringBuilder();
+		sb.append("\n## Strategy comparisons (report-only, not gated)\n\n");
+		sb.append("Same labelled corpora, seed=").append(seed).append(", samples per class=").append(samples)
+				.append(". k-TSS accepts only observed local structure; AMAA generalizes positionally.\n\n");
+		sb.append("| family | precision | recall | F1 | accuracy | TP | FP | TN | FN |\n");
+		sb.append("|---|---|---|---|---|---|---|---|---|\n");
+		for (Result r : comparison) {
+			sb.append(String.format("| %s | %.4f | %.4f | %.4f | %.4f | %d | %d | %d | %d |%n",
+					r.family, r.precision(), r.recall(), r.f1(), r.accuracy(), r.tp, r.fp, r.tn, r.fn));
+		}
+		return sb.toString();
+	}
+
 	public static void main(String[] args) throws Exception {
 		long seed = 42;
 		int samples = 500;
@@ -332,7 +523,8 @@ public final class EvaluationHarness {
 			}
 		}
 		List<Result> results = new EvaluationHarness(seed, samples).run();
-		String report = markdown(results, seed, samples);
+		List<Result> comparison = new EvaluationHarness(seed, samples).comparison();
+		String report = markdown(results, seed, samples) + comparisonMarkdown(comparison, seed, samples);
 		System.out.print(report);
 		if (out != null) {
 			java.nio.file.Files.write(java.nio.file.Paths.get(out), report.getBytes(java.nio.charset.StandardCharsets.UTF_8));

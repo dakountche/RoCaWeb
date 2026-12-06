@@ -35,12 +35,33 @@ class EvaluationHarnessTest {
 	@Test
 	void validatorsSeparateNormalFromAnomalous() {
 		List<Result> results = new EvaluationHarness(42, 300).run();
-		assertEquals(3, results.size());
+		assertEquals(4, results.size());
 		for (Result r : results) {
 			assertTrue(r.recall() >= 0.95, r.family + " recall too low: " + r.recall());
 			assertTrue(r.precision() >= 0.90, r.family + " precision too low: " + r.precision());
 			assertTrue(r.f1() >= 0.92, r.family + " F1 too low: " + r.f1());
 		}
+	}
+
+	/**
+	 * Report-only comparisons: both strategies must keep normal traffic
+	 * (recall), and the structural k-TSS model must be at least as precise as
+	 * the positional AMAA contract on novel-combination anomalies.
+	 */
+	@Test
+	void strategyComparisonsAreInformative() {
+		List<Result> comparison = new EvaluationHarness(42, 300).comparison();
+		assertEquals(4, comparison.size());
+		Result ktss = comparison.get(0);
+		Result amaa = comparison.get(1);
+		assertTrue(ktss.recall() >= 0.95, "ktss recall too low: " + ktss.recall());
+		assertTrue(amaa.recall() >= 0.95, "amaa recall too low: " + amaa.recall());
+		assertTrue(ktss.precision() >= amaa.precision(),
+				"k-TSS should be at least as precise as AMAA: " + ktss.precision() + " vs " + amaa.precision());
+		// icd-fixed6 / icd-fd are report-only: on the mixed-shape corpus the
+		// strategies trade precision against recall differently; no gate.
+		assertEquals("icd-fixed6", comparison.get(2).family);
+		assertEquals("icd-fd", comparison.get(3).family);
 	}
 
 	@Test

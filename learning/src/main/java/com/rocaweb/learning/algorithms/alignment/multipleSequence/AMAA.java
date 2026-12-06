@@ -166,8 +166,9 @@ public class AMAA extends AbstractMultipleAlignmentAlgorithm<String> {
 	 *            the parameters of the AMAA
 	 */
 	public AMAA(NeedlemanWunsch nw, MultipleAlignmentParameters aParameters) {
-		this.setPairAlignmentAlgorithm(nw);
+		// parameters first: setPairAlignmentAlgorithm dereferences getParameters()
 		this.setParameters(aParameters);
+		this.setPairAlignmentAlgorithm(nw);
 	}
 
 	/**

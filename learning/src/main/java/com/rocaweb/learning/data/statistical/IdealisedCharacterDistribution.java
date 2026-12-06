@@ -44,8 +44,36 @@ public final class IdealisedCharacterDistribution extends AbstractDistribution {
 
 	private double threshold = 0.25;
 
+	/** Binning strategy: "fixed6" (Kruegel et al.) or "fd" (Freedman-Diaconis). */
+	private String binning = "fixed6";
+
+	/** Freedman-Diaconis parameters, derived from the training distribution. */
+	private double fdMin;
+	private double fdWidth;
+	private int fdBinCount;
+	private boolean fdReady;
+
 	public IdealisedCharacterDistribution(List<String> sequences) {
 		super(sequences);
+	}
+
+	/**
+	 * Selects the binning strategy. "fd" bins the sorted character proportions by
+	 * value width (h = 2*IQR*n^(-1/3)) instead of the fixed rank ranges of
+	 * Kruegel et al.; degenerate training distributions (fewer than 4 distinct
+	 * characters, zero IQR) fall back to "fixed6". The default stays "fixed6"
+	 * so emitted rules keep their historical semantics.
+	 *
+	 * @param binning
+	 *            "fixed6" or "fd".
+	 */
+	public void setBinning(String binning) {
+		this.binning = "fd".equalsIgnoreCase(binning) ? "fd" : "fixed6";
+		this.fdReady = false;
+	}
+
+	public String getBinning() {
+		return binning;
 	}
 
 	public double[] getBins() {
@@ -66,6 +94,19 @@ public final class IdealisedCharacterDistribution extends AbstractDistribution {
 
 		List<Double> values = CharacterDistribution.getValues(characterDistribution, k);
 
+		if ("fd".equals(binning)) {
+			if (!fdReady) {
+				initializeFreedmanDiaconis();
+			}
+			if (fdBinCount > 0) {
+				return freedmanDiaconisBins(values);
+			}
+			// degenerate training distribution: historical fixed6 fallback
+		}
+		return fixed6Bins(values);
+	}
+
+	private double[] fixed6Bins(List<Double> values) {
 		double[] bins = new double[numberOfBins];
 
 		if (values.size() == numberOfBins) {
@@ -83,6 +124,52 @@ public final class IdealisedCharacterDistribution extends AbstractDistribution {
 		}
 
 		return bins;
+	}
+
+	/**
+	 * Bins proportions by value width using the Freedman-Diaconis rule. The bin
+	 * edges come from the training distribution so expected and observed vectors
+	 * stay comparable; out-of-range observed values are clamped to the edge bins.
+	 */
+	private double[] freedmanDiaconisBins(List<Double> values) {
+		double[] bins = new double[fdBinCount];
+		for (double value : values) {
+			int index = (int) Math.floor((value - fdMin) / fdWidth);
+			index = Math.max(0, Math.min(fdBinCount - 1, index));
+			bins[index] += value;
+		}
+		for (int i = 0; i < bins.length; i++) {
+			if (bins[i] == 0.0) {
+				bins[i] = epsilon;
+			}
+		}
+		return bins;
+	}
+
+	/** Derives the FD width and bin count from the training proportions. */
+	private void initializeFreedmanDiaconis() {
+		fdReady = true;
+		fdBinCount = 0;
+		List<Double> modelValues = CharacterDistribution.getValues(getFrequency(), 1);
+		int n = modelValues.size();
+		if (n < 4) {
+			return;
+		}
+		double[] array = new double[n];
+		for (int i = 0; i < n; i++) {
+			array[i] = modelValues.get(i);
+		}
+		org.hipparchus.stat.descriptive.rank.Percentile percentile = new org.hipparchus.stat.descriptive.rank.Percentile();
+		double iqr = percentile.evaluate(array, 75) - percentile.evaluate(array, 25);
+		double width = 2 * iqr * Math.pow(n, -1.0 / 3.0);
+		double max = modelValues.get(0);
+		double min = modelValues.get(n - 1);
+		if (width <= 0 || max <= min) {
+			return;
+		}
+		fdMin = min;
+		fdWidth = width;
+		fdBinCount = Math.min(64, Math.max(1, (int) Math.ceil((max - min) / width)));
 	}
 
 	/**

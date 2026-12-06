@@ -155,7 +155,10 @@ import com.rocaweb.learning.rules.Statistic;
  *      http://practicalcryptography.com/cryptanalysis/text-characterisation/chi
  *      -squared-statistic/
  * 
- *      TODO Freedman-Diaconis
+ *      Binning: the historical Kruegel fixed 6-bin model is the default;
+ *      Freedman-Diaconis value-width binning is selectable via
+ *      {@link #setBinning(String)} ("fd") and falls back to fixed6 for
+ *      degenerate training distributions.
  */
 public class AttributeCharacterDistribution
 		extends AbstractCharacterDistributionAlgorithm<IdealisedCharacterDistribution> {
@@ -197,9 +200,24 @@ public class AttributeCharacterDistribution
 	public IdealisedCharacterDistribution getIcd() {
 		IdealisedCharacterDistribution icd = new IdealisedCharacterDistribution(this.getSequences());
 		icd.setTreshold(this.getTreshold());
+		icd.setBinning(this.binning);
 
 		return icd;
 	}
+
+	/**
+	 * Selects the ICD binning strategy ("fixed6" default, or "fd" for
+	 * Freedman-Diaconis); applied to every model built by {@link #getIcd()}.
+	 */
+	public void setBinning(String binning) {
+		this.binning = binning;
+	}
+
+	public String getBinning() {
+		return binning;
+	}
+
+	private String binning = "fixed6";
 
 	@Override
 	public Contract<IdealisedCharacterDistribution> getContract() {

@@ -30,6 +30,13 @@ public abstract class AbstractGrammaticalAlgorithm<T> extends Algorithm<T> {
 
 	private AlgorithmParameters parameters = null;
 
+	public AbstractGrammaticalAlgorithm() {
+	}
+
+	public AbstractGrammaticalAlgorithm(String configFileName) {
+		super(configFileName);
+	}
+
 	@Override
 	public AlgorithmParameters getParameters() {
 		if (parameters == null) {
