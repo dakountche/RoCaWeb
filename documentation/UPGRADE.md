@@ -26,6 +26,12 @@ Root causes found (code bugs, not just stale tests):
 VERIFIED: Java suite 106 tests / 0 failures / 0 errors; webui suite 33/33.
 REMAINING (group 2 follow-up): reproducible evaluation harness (labeled datasets e.g. CSIC-2010, precision/recall reports through Experience), property-based alignment tests, relearning demo profiles per application.
 
+Dependency upgrade stages 1-3 — DONE (2026-12-06), commits 77bcdb5 / 989bad2 / deac388 / a0144dc
+Stage 1 (patches/minors): log4j 2.24.3→2.26.1; gson 2.13.2→2.15.0 (pom + webui); aliasi-lingpipe 4.1.0→4.1.2-JL1.0; EOL commons-collections 3 removed (single ArrayIterator use → JDK iteration); sbt 1.10.7→1.13.1 (stays 1.x: Play 3.0 plugins are sbt 1.x; sbt 2.x incompatible); maven compiler 3.16.0 / source 3.4.0 / javadoc 3.12.0 / dependency 3.11.0 / antrun 3.2.0. Verified 106 Java + 33 webui.
+Stage 2 (LTS): Java 21→25 LTS (release flag, enforcer [25,), CI setup-java 25, maven:3.9-eclipse-temurin-25 + sbtscala/scala-sbt:eclipse-temurin-25.0.5.1_2_1.13.1_3.3.9 + temurin:25-jre). Scala stays 3.3.9 LTS (3.3 is still the LTS line; JDK 25 fixes backported; compile probe green). Verified: suites on JDK 25, multi-stage image builds, container reports OpenJDK 25 LTS.
+Stage 3 (majors): JUnit 5.14.5→6.1.3; commons-math3 (dormant)→Hipparchus 4.1 (maintained successor; API moves: TestUtils→InferenceTestUtils, random.EmpiricalDistribution→stat.fitting.EmpiricalDistribution, KS test→KolmogorovSmirnovTest); ES REST client 8.19.26→9.5.7 paired with OpenSearch 2.19.8→3.10.0 / Dashboards 3.10.0. Verified: 106 Java tests (JUnit 6 + Hipparchus), ElasticLogSourceTest 5/5 vs live OS 3.10, webui 33/33 + container listing OS3 indices, Logstash→OS3 ingestion.
+Deliberately not upgraded: Scala 3.10.x (non-LTS), Play 3.0.12 (latest), sbt 2.x (plugin ecosystem), ELKI 0.7.5 (newest on Central), Guava/lang3/io/compress/configuration2/vfs2/cli/jaxen/jdom2/Weka/trie4j (already current).
+
 Phase 0 — security and build blockers (days, not weeks) — DONE (2026-12-06)
 [x] Log4j 2.8 → 2.24.3 in the parent pom dependencyManagement (SLF4J/Logback unification deferred to Phase 2).
     Also fixed invalid log4j2.xml configs (three <Root> loggers → one) in learning/src/main/resources and learning/src/test/resources; the old config made Log4j2 fall back to defaults at webui startup.
