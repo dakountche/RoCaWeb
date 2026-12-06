@@ -48,7 +48,9 @@ public class ALengthStatistics extends AbstractLengthStatistics {
 		}
 
 		else
-			return Chebychev.getAnomalyProbability(getMean(), getStandarddeviation(), current) <= this.getThreshold();
+			// true = normal: the anomaly probability bound must stay above
+			// the threshold (see Chebychev.getAnomalyProbability).
+			return Chebychev.getAnomalyProbability(getMean(), getStandarddeviation(), current) > this.getThreshold();
 	}
 
 	public String toString() {

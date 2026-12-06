@@ -22,6 +22,11 @@ down:
 test:
 	mvn test
 
+## Reproducible validator quality report (precision/recall/F1).
+eval:
+	mvn -q -pl evaluation -am install -DskipTests
+	mvn -q -pl evaluation exec:java -Dexec.mainClass=com.rocaweb.evaluation.EvaluationHarness -Dexec.args="--seed 42 --samples 500 --out evaluation-report.md"
+
 ## Web UI Scala tests (requires commons+learning in the local Maven repo).
 test-webui:
 	mvn -q install -DskipTests

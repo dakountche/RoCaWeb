@@ -32,6 +32,26 @@ Stage 2 (LTS): Java 21→25 LTS (release flag, enforcer [25,), CI setup-java 25,
 Stage 3 (majors): JUnit 5.14.5→6.1.3; commons-math3 (dormant)→Hipparchus 4.1 (maintained successor; API moves: TestUtils→InferenceTestUtils, random.EmpiricalDistribution→stat.fitting.EmpiricalDistribution, KS test→KolmogorovSmirnovTest); ES REST client 8.19.26→9.5.7 paired with OpenSearch 2.19.8→3.10.0 / Dashboards 3.10.0. Verified: 106 Java tests (JUnit 6 + Hipparchus), ElasticLogSourceTest 5/5 vs live OS 3.10, webui 33/33 + container listing OS3 indices, Logstash→OS3 ingestion.
 Deliberately not upgraded: Scala 3.10.x (non-LTS), Play 3.0.12 (latest), sbt 2.x (plugin ecosystem), ELKI 0.7.5 (newest on Central), Guava/lang3/io/compress/configuration2/vfs2/cli/jaxen/jdom2/Weka/trie4j (already current).
 
+Phase 4b — WAF engine migration — DONE (2026-12-06)
+[x] ModSecurity 2.9/Apache agent replaced by a Coraza WAF 3.8.1 Go reverse proxy (docker/agent-coraza/, Apache-2.0) with OWASP CRS 4.31.0 (pinned zip + SHA256 in the Dockerfile); distroless runtime, non-root (uid 33 to match the shared log dir), /healthz probe, SEC_RULE_ENGINE env.
+[x] The four Lua validators ported to Coraza custom operators (rocawebLength / rocawebQuality / rocawebTokens / rocawebCharDist) with the same semantics (lowercase + HTML-entity decode, TX model variables); Go unit tests cover each operator.
+[x] Rule generator (ModSecurityFormat) emits operator rules instead of SecRuleScript; demo rules converted; explicit deny actions on chains (CRS 4 owns the phase-2 SecDefaultAction; Coraza forbids duplicates).
+[x] Engine fixes found during verification: Host header must be added explicitly (Go keeps it outside r.Header; CRS 920280), body phases need ProcessRequestBody/ProcessResponseBody after reading, root-relative Include paths with WithRootFS, crs-setup.conf instantiated from .example.
+[x] Old docker/agent (Apache/ModSecurity 2.9) and docker/webgoat/waf-config removed; validation/src/main/lua kept as the reference for the port.
+VERIFIED live: On mode normal=200, contract violation=406 (ported operator), SQLi=403 (CRS 942100 libinjection); DetectionOnly abnormal=200 with audit entry; Coraza Native audit log parsed by the existing Logstash pipeline into OpenSearch (index doc count grew); Go tests green in image build.
+
+Phase 2 front-end — DONE (2026-12-06)
+[x] Bootstrap 3.4.1 -> 5.3.9 (bundle incl. Popper); navbar/pull-*/btn-default/modal attributes migrated; BS3 form-class compat shim for jsonform in main.css.
+[x] CSP nonces: play.filters.csp.nonce enabled, script-src 'self' 'nonce-...'; all inline onclick handlers (10) replaced by data-action/data-arg + delegated binder (public/js/rocaweb/handlers.js); Play injects nonces into remaining inline <script> blocks.
+[x] Google Fonts request removed: Roboto variable font self-hosted (public/fonts/roboto-latin.woff2 + fonts.css); no third-party requests remain, so no SRI needed.
+VERIFIED: webui sbt tests 33/33; multi-stage image builds; container serves with nonce CSP header (browser check: see below).
+
+Evaluation harness — DONE (2026-12-06)
+[x] New Maven module evaluation/: seeded, reproducible harness generating labelled normal/abnormal traffic per learned model and running the real Java validators; reports precision/recall/F1/accuracy (markdown, --seed/--samples/--out); make eval; JUnit quality gates (recall>=0.95, precision>=0.90) + determinism test.
+[x] Harness uncovered a SECOND inverted validator: IdealisedCharacterDistribution.validate returned chiSquareTest(...) directly (true = rejected = anomalous) against the Validation contract (true = normal) — negated. Together with the Chebychev fix, both statistical validators now agree with the Lua/Go ports.
+[x] Documented model scope: the ICD chi-square model compares distribution shape (binned sorted counts); uniform-random payloads are out of its design scope (CRS + other families cover them); harness anomalies are skewed/long values accordingly.
+VERIFIED: 108 Java tests 0 failures; harness report precision/recall/F1 = 1.0000 for both families (seed 42, 500 samples/class); evaluation-report.md generated.
+
 Phase 0 — security and build blockers (days, not weeks) — DONE (2026-12-06)
 [x] Log4j 2.8 → 2.24.3 in the parent pom dependencyManagement (SLF4J/Logback unification deferred to Phase 2).
     Also fixed invalid log4j2.xml configs (three <Root> loggers → one) in learning/src/main/resources and learning/src/test/resources; the old config made Log4j2 fall back to defaults at webui startup.

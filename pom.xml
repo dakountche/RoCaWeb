@@ -91,6 +91,7 @@
 	<modules>
 		<module>commons</module>
 		<module>learning</module>
+		<module>evaluation</module>
 	</modules>
 
 

@@ -41,11 +41,19 @@ public class Chebychev {
 	 */
 	public static double getAnomalyProbability(double mean, double std, double current) {
 
-		double bound = (current - mean) / (std);
-
+		// Chebychev upper bound on the probability of observing a deviation
+		// this large: P(|X-mean| >= d) <= std^2 / d^2. Small value => the
+		// length is anomalous. One-sided like the Lua/Go validators: values
+		// at or below the mean are always considered normal.
+		// (The previous ((current-mean)/std)^2 form was inverted: it flagged
+		// near-mean lengths as anomalous and let outliers pass.)
+		if (current <= mean) {
+			return 1.0;
+		}
+		double bound = std / (current - mean);
 		double proba = bound * bound;
 		logger.trace(proba);
-		return (current < mean) ? 1.0 : proba;
+		return proba;
 	}
 
 }

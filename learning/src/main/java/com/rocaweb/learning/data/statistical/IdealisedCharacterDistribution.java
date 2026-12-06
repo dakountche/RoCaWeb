@@ -161,7 +161,11 @@ public final class IdealisedCharacterDistribution extends AbstractDistribution {
 			expected = this.getLengths(expected, multi);
 			observed = this.getLengths(observed, multi);
 
-			return InferenceTestUtils.chiSquareTest(expected, ChiSquare.getLong(observed), this.getAlpha());
+			// chiSquareTest(expected, observed, alpha) returns true when the
+			// null hypothesis (same distribution) is REJECTED, i.e. when the
+			// sequence is anomalous. The Validation contract is true=normal,
+			// so negate it (this was inverted before).
+			return !InferenceTestUtils.chiSquareTest(expected, ChiSquare.getLong(observed), this.getAlpha());
 		} catch (Exception e) {
 			logger.error(e.getMessage());
 			return false;

@@ -44,3 +44,6 @@ docker/hackazon/*.zip
 
 # Test scratch data (VFS test runs)
 learning/tmp:/
+
+# Generated evaluation report (make eval)
+evaluation-report.md
