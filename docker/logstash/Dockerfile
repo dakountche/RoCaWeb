@@ -1,7 +1,7 @@
 # Logstash 7.10.2-oss: the last Apache-2.0 licensed Logstash (7.11+ is
 # SSPL/Elastic License, incompatible in spirit with RoCaWeb's GPLv3).
 # Outputs to OpenSearch via the Apache-2.0 logstash-output-opensearch plugin.
-FROM docker.elastic.co/logstash/logstash-oss:7.10.2
+FROM docker.elastic.co/logstash/logstash-oss:9.5.7
 
 LABEL maintainer="Djibrilla AMADOU KOUNTCHE <djibrilla.amadoukountche@gmail.com>"
 
