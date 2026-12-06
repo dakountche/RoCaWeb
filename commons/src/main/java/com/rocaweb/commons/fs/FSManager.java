@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URL;
 
-import org.apache.commons.collections.iterators.ArrayIterator;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSelector;
@@ -399,14 +398,11 @@ public final class FSManager {
 
 					builder.append(",\n\"nodes\": [\n");
 
-					ArrayIterator ite = new ArrayIterator(children);
-
-					FileObject fo = (FileObject) ite.next();
-					builder.append("\n" + fileObjectToJsonHelper(fo, base));
-
-					while (ite.hasNext()) {
-
-						builder.append(",\n" + fileObjectToJsonHelper((FileObject) ite.next(), base));
+					// Plain JDK iteration (commons-collections 3 is EOL and was
+					// only used here for ArrayIterator).
+					for (int i = 0; i < children.length; i++) {
+						builder.append(i == 0 ? "\n" : ",\n");
+						builder.append(fileObjectToJsonHelper(children[i], base));
 					}
 					builder.append("]");
 				}

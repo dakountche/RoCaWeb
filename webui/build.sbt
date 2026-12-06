@@ -26,4 +26,4 @@ libraryDependencies += ws
 libraryDependencies += "org.scalatestplus.play" %% "scalatestplus-play" % "7.0.2" % Test
 libraryDependencies += "com.rocaweb" % "commons" % "1.0.0-SNAPSHOT"
 libraryDependencies += "com.rocaweb" % "learning" % "1.0.0-SNAPSHOT"
-libraryDependencies += "com.google.code.gson" % "gson" % "2.13.2"
+libraryDependencies += "com.google.code.gson" % "gson" % "2.15.0"
