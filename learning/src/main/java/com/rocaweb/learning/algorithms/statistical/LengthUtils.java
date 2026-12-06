@@ -32,11 +32,11 @@ import com.rocaweb.learning.validation.statistical.Chebychev;
  */
 public class LengthUtils {
 
-	private static AttributeLength al = new AttributeLength();
-
 	public static double determineBestThreshold(List<String> sequences) {
 		double min = Double.MAX_VALUE;
 
+		// Local instance: a shared static would race under parallel learning.
+		AttributeLength al = new AttributeLength();
 		al.setSequences(sequences);
 		AbstractLengthStatistics ls = al.calculateMeanAndStd(al.getSequences());
 		for (String sequence : al.getSequences()) {

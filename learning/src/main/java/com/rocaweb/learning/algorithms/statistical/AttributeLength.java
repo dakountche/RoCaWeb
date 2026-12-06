@@ -141,7 +141,13 @@ public class AttributeLength extends AbstractLengthAlgorithm<ALengthStatistics> 
 	@Override
 	public ALengthStatistics getLengthStatistics() {
 		ALengthStatistics al = this.calculateMeanAndStd(getSequences());
-		al.setTreshold((LengthUtils.determineBestThreshold(getSequences())) * 1.1);
+		// validate() accepts a value iff its anomaly probability is STRICTLY
+		// ABOVE the threshold, and the smallest training probability is
+		// determineBestThreshold(); the threshold must therefore sit BELOW
+		// that minimum (0.9 margin) so every training value is accepted.
+		// (The previous *1.1 margin was on the wrong side of the inequality
+		// and made the model reject its own longest training values.)
+		al.setTreshold((LengthUtils.determineBestThreshold(getSequences())) * 0.9);
 		return al;
 	}
 

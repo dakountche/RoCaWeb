@@ -81,11 +81,25 @@ class PreprocessingTest {
 
 	@Test
 	void normalizationPreservesLength() {
-		List<String> input = List.of("a-b_c", "x.y/z");
+		List<String> input = List.of("a-b_c", "x-y_z");
 		List<String> normalized = new Preprocessing().normalizeSeparators(input);
 		for (int i = 0; i < input.size(); i++) {
 			assertEquals(input.get(i).length(), normalized.get(i).length());
 		}
 		assertTrue(normalized.get(0).chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '-'));
+	}
+
+	@Test
+	void structuralSeparatorsArePreserved() {
+		// '@' and '.' carry meaning (emails): they must never be unified
+		List<String> input = List.of("alice@example.com", "bob@example.com", "carol_mail@example.com");
+		assertEquals(input, new Preprocessing().normalizeSeparators(input));
+	}
+
+	@Test
+	void customSeparatorClassIsHonored() {
+		List<String> normalized = new Preprocessing().normalizeSeparators(List.of("a.b", "a_b", "a_b"),
+				java.util.Set.of('.', '_'));
+		assertEquals(List.of("a_b", "a_b", "a_b"), normalized);
 	}
 }

@@ -206,22 +206,43 @@ public final class Preprocessing {
 	}
 
 	/**
-	 * When the data mixes several separator characters (e.g. '-' and '_'),
-	 * replaces every separator by the dominant one so that alignment treats
-	 * them as equivalent. With zero or one separator type the input is
-	 * returned unchanged. Ties are broken by the smallest character value,
-	 * making the choice deterministic.
+	 * Separators considered interchangeable by default. Structural separators
+	 * ('@', '.', '/', ':', ...) carry meaning and are never unified.
+	 */
+	private static final Set<Character> DEFAULT_SEPARATOR_CLASS = Set.of('-', '_');
+
+	/**
+	 * When the data mixes interchangeable separator characters ('-' and '_'),
+	 * replaces every separator of the class by the dominant one so that
+	 * alignment treats them as equivalent. With zero or one separator type the
+	 * input is returned unchanged. Ties are broken by the smallest character
+	 * value, making the choice deterministic.
 	 *
 	 * @param sequences
 	 *            the raw sequences.
 	 * @return the sequences with a single canonical separator.
 	 */
 	public List<String> normalizeSeparators(List<String> sequences) {
+		return normalizeSeparators(sequences, DEFAULT_SEPARATOR_CLASS);
+	}
+
+	/**
+	 * Variant with an explicit separator equivalence class: only characters of
+	 * the class are counted and unified; every other character (including
+	 * structural separators such as '@' or '.') is preserved verbatim.
+	 *
+	 * @param sequences
+	 *            the raw sequences.
+	 * @param separatorClass
+	 *            the interchangeable separator characters.
+	 * @return the sequences with a single canonical separator of the class.
+	 */
+	public List<String> normalizeSeparators(List<String> sequences, Set<Character> separatorClass) {
 		Map<Character, Integer> counts = new HashMap<>();
 		for (String sequence : sequences) {
 			for (int i = 0; i < sequence.length(); i++) {
 				char c = sequence.charAt(i);
-				if (!Character.isLetterOrDigit(c)) {
+				if (separatorClass.contains(c)) {
 					counts.merge(c, 1, Integer::sum);
 				}
 			}
@@ -244,7 +265,7 @@ public final class Preprocessing {
 			StringBuilder sb = new StringBuilder(sequence.length());
 			for (int i = 0; i < sequence.length(); i++) {
 				char c = sequence.charAt(i);
-				sb.append(Character.isLetterOrDigit(c) ? c : dominant);
+				sb.append(separatorClass.contains(c) ? dominant : c);
 			}
 			normalized.add(sb.toString());
 		}
