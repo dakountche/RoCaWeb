@@ -1,7 +1,7 @@
 # RoCaWeb — Reverse Proxy based on Contract for Web protection
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
-![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Java 25](https://img.shields.io/badge/Java-25%20LTS-orange)
 ![Scala 3.3](https://img.shields.io/badge/Scala-3.3%20LTS-red)
 ![Play 3.0](https://img.shields.io/badge/Play-3.0-green)
 
@@ -183,7 +183,7 @@ Key files:
 <a name="development"></a>
 ## Development
 
-Requirements: **JDK 21**, **Maven 3.9+**, **sbt** (project pins 1.10.7),
+Requirements: **JDK 25**, **Maven 3.9+**, **sbt** (project pins 1.10.7),
 Docker + compose for the stack. Node.js is optional (only needed if you force
 sbt's JavaScript engine to Node; the default Trireme engine works without it).
 

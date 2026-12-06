@@ -4,7 +4,7 @@
 # (docker/webui/build.sh remains available for local development.)
 
 # 1. Publish commons + learning into a local Maven repository.
-FROM maven:3.9-eclipse-temurin-21 AS maven
+FROM maven:3.9-eclipse-temurin-25 AS maven
 WORKDIR /src
 COPY pom.xml ./
 COPY commons ./commons
@@ -12,7 +12,7 @@ COPY learning ./learning
 RUN mvn -B -q install -DskipTests
 
 # 2. Stage the Play application with sbt (consumes the local Maven repo).
-FROM sbtscala/scala-sbt:eclipse-temurin-21.0.13.1_2_1.13.1_3.3.9 AS sbt
+FROM sbtscala/scala-sbt:eclipse-temurin-25.0.5.1_2_1.13.1_3.3.9 AS sbt
 WORKDIR /src/webui
 COPY --from=maven /root/.m2 /root/.m2
 COPY webui/build.sbt ./
@@ -27,7 +27,7 @@ COPY webui/test ./test
 RUN sbt -batch dist
 
 # 3. Runtime.
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 LABEL maintainer="Djibrilla Amadou Kountche <djibrilla.amadoukountche@gmail.com>"
 ARG APP_VERSION=1.0.0-SNAPSHOT
 RUN apt-get update --yes \
