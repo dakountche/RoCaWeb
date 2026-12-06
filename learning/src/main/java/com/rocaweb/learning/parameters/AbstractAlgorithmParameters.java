@@ -516,6 +516,9 @@ public abstract class AbstractAlgorithmParameters {
 	 *            the configurator.
 	 */
 	protected void baseConfig(IConfiguration config) {
+		if (config.containsKey("parallelism")) {
+			setParallelism(config.getInt("parallelism"));
+		}
 		setClustering(config.getBoolean("clustering"));
 		setDecode(config.getBoolean("decode"));
 		setCleanning(config.getBoolean("clean"));
@@ -575,5 +578,20 @@ public abstract class AbstractAlgorithmParameters {
 		throw new UnsupportedOperationException(
 				"Random parameter generation is not supported for " + getClass().getSimpleName());
 	}
+
+	/**
+	 * Number of parallel per-file learning tasks (1 = sequential, the
+	 * historical behavior). Results are merged in file order, so output is
+	 * identical for any parallelism.
+	 */
+	public int getParallelism() {
+		return parallelism;
+	}
+
+	public void setParallelism(int parallelism) {
+		this.parallelism = Math.max(1, parallelism);
+	}
+
+	private int parallelism = 1;
 
 }

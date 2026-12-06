@@ -34,7 +34,6 @@ public abstract class Format {
 
 	private static RocawebFormat rocawebFormat = null;
 
-	private static ModSecurityFormat modSecFormat = null;
 
 	protected static Logger logger = LogManager.getLogger();
 
@@ -64,24 +63,39 @@ public abstract class Format {
 	 * @return the Formatter
 	 */
 	public static Format getFormater(String ruleType) {
-
-		switch (ruleType.toLowerCase()) {
-
-		case "ro":
-		case "rocaweb":
-
-			return getRocawebFormater();
-		case "ms":
-		case "modsecurity":
-			return newModSecurityFormater();
-
-		case "br":
-		case "brute regex":
-
-		default:
-			return newDeFaultFormater();
+		String key = ruleType == null ? "" : ruleType.toLowerCase();
+		for (Format format : discovered()) {
+			for (String alias : format.aliases()) {
+				if (alias.equals(key)) {
+					return format;
+				}
+			}
 		}
+		// historical default (also covers "br"/"brute regex" and unknown types)
+		return getRocawebFormater();
 	}
+
+	/**
+	 * Formatters are discovered through {@link java.util.ServiceLoader}
+	 * (META-INF/services); adding a formatter = one registration, no switch
+	 * edits. Instances are cached to preserve the historical singleton
+	 * semantics (formatters carry per-call init state).
+	 */
+	private static java.util.List<Format> discovered() {
+		if (discovered == null) {
+			java.util.List<Format> list = new java.util.ArrayList<>();
+			for (Format format : java.util.ServiceLoader.load(Format.class)) {
+				list.add(format);
+			}
+			discovered = list;
+		}
+		return discovered;
+	}
+
+	private static java.util.List<Format> discovered = null;
+
+	/** Aliases under which this formatter is registered (lowercase). */
+	public abstract String[] aliases();
 
 	public void init(String learningPathName, String currentFile) {
 
@@ -150,23 +164,11 @@ public abstract class Format {
 		return false;
 	}
 
-	private static Format newModSecurityFormater() {
-		if (modSecFormat == null) {
-			modSecFormat = new ModSecurityFormat();
-		}
-		return modSecFormat;
-	}
-
 	private static Format getRocawebFormater() {
 		if (rocawebFormat == null) {
 			rocawebFormat = new RocawebFormat();
 		}
 		return rocawebFormat;
-	}
-
-	private static Format newDeFaultFormater() {
-
-		return getRocawebFormater();
 	}
 
 	public String format(FileObject fileObject, String baseName, String algoName, char c) {

@@ -229,4 +229,9 @@ public final class ModSecurityFormat extends Format {
 		}
 	}
 
+	@Override
+	public String[] aliases() {
+		return new String[] { "ms", "modsecurity" };
+	}
+
 }

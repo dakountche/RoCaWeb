@@ -241,31 +241,151 @@ public abstract class Algorithm<T> implements Callable<Contract<T>> {
 			learningDataSource = FSManager.resolveFile(getParameters().getLearningFile());
 
 		if (learningDataSource.getType() == FileType.FOLDER) {
-			recurseOnSubDirectories(learningDataSource);
-		} else {
-			long start = System.currentTimeMillis();
-			T resutlSequences = null;
-			Map<Integer, T> map = null;
-			List<String> sequences = preprocess(learningDataSource);
-			
-			if (sequences.isEmpty()) {
-				logger.warn(String.format(CommonConfiguration.ALGO_EMPTY_FILE,  learningDataSource.getURL().getFile()));
+			List<FileObject> leaves = new java.util.ArrayList<>();
+			collectLeaves(learningDataSource, leaves);
+			if (leaves.isEmpty()) {
+				logger.error(String.format(CommonConfiguration.ALGO_FILE_ERROR, FSManager.getURL(learningDataSource).toString()));
 				return;
 			}
-			fileName = learningDataSource.getURL().getPath();
-			logger.trace(fileName);
-
-			if (!getParameters().hasClustering()) {
-				resutlSequences = process(sequences);
-				getContract().addToResultToFormat(fileName, resutlSequences);
-			} else {
-				map = processClustering(sequences);
-				getContract().addToClusteringResult(fileName, map);
+			applyParallelism();
+			List<java.util.concurrent.Callable<FileResult>> tasks = new java.util.ArrayList<>();
+			for (FileObject leaf : leaves) {
+				tasks.add(() -> processFileOnIsolatedInstance(leaf));
 			}
-			long end = System.currentTimeMillis();
-			getTimeStatistics().update(end - start);
+			try {
+				for (FileResult result : executor.invokeAll(tasks)) {
+					merge(result);
+				}
+			} catch (IOException e) {
+				throw e;
+			} catch (Exception e) {
+				throw new IOException("Parallel learning failed", e);
+			}
+		} else {
+			merge(processFile(learningDataSource));
 		}
 
+	}
+
+	/** Per-file outcome, merged sequentially so output order is deterministic. */
+	private final class FileResult {
+		final String name;
+		final T result;
+		final Map<Integer, T> clustering;
+		final long elapsed;
+
+		FileResult(String name, T result, Map<Integer, T> clustering, long elapsed) {
+			this.name = name;
+			this.result = result;
+			this.clustering = clustering;
+			this.elapsed = elapsed;
+		}
+	}
+
+	private FileResult processFile(FileObject source) throws IOException {
+		long start = System.currentTimeMillis();
+		List<String> sequences = preprocess(source);
+		if (sequences.isEmpty()) {
+			logger.warn(String.format(CommonConfiguration.ALGO_EMPTY_FILE, source.getURL().getFile()));
+			return null;
+		}
+		String name = source.getURL().getPath();
+		logger.trace(name);
+		if (!getParameters().hasClustering()) {
+			return new FileResult(name, process(sequences), null, System.currentTimeMillis() - start);
+		}
+		return new FileResult(name, null, processClustering(sequences), System.currentTimeMillis() - start);
+	}
+
+	/**
+	 * Tasks run on a fresh algorithm instance (algorithms carry mutable
+	 * per-run state); parameters are shared read-only. If a subclass cannot
+	 * be instantiated reflectively, fall back to serialized execution on this
+	 * instance to stay correct.
+	 */
+	@SuppressWarnings("unchecked")
+	private FileResult processFileOnIsolatedInstance(FileObject source) throws IOException {
+		try {
+			Algorithm<T> copy = (Algorithm<T>) getClass().getDeclaredConstructor().newInstance();
+			copy.setParameters(isolatedParameters());
+			return copy.processFile(source);
+		} catch (ReflectiveOperationException e) {
+			synchronized (this) {
+				return processFile(source);
+			}
+		}
+	}
+
+	/**
+	 * Parameters carry mutable algorithm instances (e.g. the pair aligner in
+	 * MultipleAlignmentParameters), so each task rebuilds them from the same
+	 * configuration file and overlays the runtime base settings. Without a
+	 * config file there is no safe copy: callers fall back to serialized
+	 * execution.
+	 */
+	private AbstractAlgorithmParameters isolatedParameters() throws ReflectiveOperationException {
+		AbstractAlgorithmParameters src = getParameters();
+		String cfg = src.getConfigFileName();
+		if (cfg == null) {
+			throw new NoSuchMethodException("no configuration file to rebuild parameters from");
+		}
+		AbstractAlgorithmParameters pc = src.getClass().getDeclaredConstructor(String.class).newInstance(cfg);
+		pc.setLearningFile(src.getLearningFile());
+		pc.setLearningPathName(src.getLearningPath());
+		pc.setClustering(src.hasClustering());
+		pc.setParallelism(src.getParallelism());
+		pc.setDecode(src.hasDecode());
+		pc.setCleanning(src.hasCleanning());
+		pc.setCasse(src.hasCasse());
+		pc.setBase(src.getBase());
+		pc.setRuleType(src.getRuleType());
+		pc.setClusterNumber(src.getClusterNumber());
+		pc.setMahoutConfigFilePath(src.getMahoutConfigFilePath());
+		return pc;
+	}
+
+	private void merge(FileResult result) {
+		if (result == null) {
+			return;
+		}
+		fileName = result.name;
+		if (result.clustering == null) {
+			getContract().addToResultToFormat(result.name, result.result);
+		} else {
+			getContract().addToClusteringResult(result.name, result.clustering);
+		}
+		getTimeStatistics().update(result.elapsed);
+	}
+
+	private void applyParallelism() {
+		int wanted = Math.max(1, getParameters().getParallelism());
+		if (wanted != currentParallelism) {
+			if (executor instanceof com.rocaweb.learning.concurrent.FixedPoolLearningExecutor) {
+				((com.rocaweb.learning.concurrent.FixedPoolLearningExecutor) executor).close();
+			}
+			executor = wanted == 1 ? new com.rocaweb.learning.concurrent.SequentialLearningExecutor()
+					: new com.rocaweb.learning.concurrent.FixedPoolLearningExecutor(wanted);
+			currentParallelism = wanted;
+		}
+	}
+
+	private com.rocaweb.learning.concurrent.LearningExecutor executor =
+			new com.rocaweb.learning.concurrent.SequentialLearningExecutor();
+	private int currentParallelism = 1;
+
+	private void collectLeaves(FileObject directory, List<FileObject> leaves) throws IOException {
+		FileObject[] subfiles = directory.getChildren();
+		if (subfiles == null) {
+			logger.error(String.format(CommonConfiguration.ALGO_FILE_ERROR, FSManager.getURL(directory).toString()));
+			return;
+		}
+		for (FileObject file : subfiles) {
+			if (file.getType() == FileType.FOLDER) {
+				collectLeaves(file, leaves);
+			} else {
+				leaves.add(file);
+			}
+		}
 	}
 
 	/**
@@ -277,21 +397,12 @@ public abstract class Algorithm<T> implements Callable<Contract<T>> {
 	private void runAlgorithmAndGenerateContract(String learningDataSource) throws IOException {
 		logger.trace(learningDataSource);
 		getParameters().setLearningFile(learningDataSource);
-		FileObject fo = FSManager.resolveFile(learningDataSource);
+		FileObject fo = FSManager.resolve(learningDataSource);
 		runAlgorithmAndGenerateContract(fo);
 	}
 
 	
-	private void recurseOnSubDirectories(FileObject directory) throws IOException {
-		FileObject[] subfiles = directory.getChildren();
-		if (subfiles != null) {
-			for (FileObject file : subfiles) {
-				runAlgorithmAndGenerateContract(file);
-			}
-		} else {
-			logger.error(String.format(CommonConfiguration.ALGO_FILE_ERROR, FSManager.getURL(directory).toString()));
-		}
-	}
+
 
 	
 	private String initializePath() {

@@ -83,4 +83,9 @@ public final class RocawebFormat extends Format {
 		return this.format(learningPathName, currentFile, rule);
 	}
 
+	@Override
+	public String[] aliases() {
+		return new String[] { "ro", "rocaweb" };
+	}
+
 }
