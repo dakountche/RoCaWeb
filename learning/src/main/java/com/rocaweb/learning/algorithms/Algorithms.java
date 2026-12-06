@@ -41,6 +41,9 @@ public final class Algorithms {
 	 */
 	public static Algorithm<?> createAlgorithm(String name, String configFileName) {
 		Algorithm<?> algo = getAlgo(name);
+		if (algo == null) {
+			throw new IllegalArgumentException("Unknown algorithm: " + name);
+		}
 		algo.loadConfiguration(configFileName);
 		return algo;
 	}
@@ -56,25 +59,49 @@ public final class Algorithms {
 	 */
 	public static Algorithm<?> createAlgorithm(String name, JsonElement jsonElement) {
 		Algorithm<?> algo = getAlgo(name);
+		if (algo == null) {
+			throw new IllegalArgumentException("Unknown algorithm: " + name);
+		}
 		algo.loadConfiguration(jsonElement);
 		return algo;
 	}
 
 	/**
 	 * Create an instance of an algorithm based of the algorithm name.
-	 * 
+	 *
+	 * Accepts fully-qualified class names and simple class names: the JSON
+	 * serializers emit simple names, so deserialization must resolve them
+	 * against the algorithm packages (round-trip fidelity).
+	 *
 	 * @param name the algorithm name
-	 * @return an instance of Algorithm.
+	 * @return an instance of Algorithm, or null if unknown
 	 */
 	private static Algorithm<?> getAlgo(String name) {
-		Algorithm<?> algo = null;
 		try {
-			algo = (Algorithm<?>) Class.forName(name).newInstance();
-		} catch (InstantiationException | IllegalAccessException | ClassNotFoundException e) {
+			return (Algorithm<?>) Class.forName(name).newInstance();
+		} catch (ClassNotFoundException e) {
+			// fall through to simple-name resolution
+		} catch (InstantiationException | IllegalAccessException e) {
 			logger.error(e.getMessage());
-			e.printStackTrace();
+			return null;
 		}
-		return algo;
+		if (!name.contains(".")) {
+			for (String pkg : new String[] { "alignment.multipleSequence", "alignment.pair", "classification",
+					"clustering", "grammatical", "statistical", "typing", "metalearning", "nearestneigbour",
+					"ontology", "outlier" }) {
+				try {
+					return (Algorithm<?>) Class.forName("com.rocaweb.learning.algorithms." + pkg + "." + name)
+							.newInstance();
+				} catch (ClassNotFoundException e) {
+					// try next package
+				} catch (InstantiationException | IllegalAccessException e) {
+					logger.error(e.getMessage());
+					return null;
+				}
+			}
+		}
+		logger.error("Unknown algorithm: " + name);
+		return null;
 	}
 
 }

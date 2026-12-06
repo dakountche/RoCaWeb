@@ -90,14 +90,11 @@ public class ContigousSubstringReward extends NeedlemanWunsch {
 	 * @return the contiguity reward
 	 */
 	private double substringReward(int posi, int posj) {
-		double length = 0;
-
-		length = getContiguityMatrix().getEntry(posi, posj);
-
-		// double len = ((length > 0) ? 3 * (length -1) : length);
-		double enc = 3 * (length - 1);
-
-		return enc;
+		double length = getContiguityMatrix().getEntry(posi, posj);
+		// Reward only contiguous substrings: a zero-length contiguity must add
+		// nothing. The previous unconditional 3*(length-1) penalized every
+		// non-contiguous cell by -3 and distorted all scores/alignments.
+		return length > 0 ? 3 * (length - 1) : 0;
 	}
 
 	/**

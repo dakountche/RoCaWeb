@@ -20,6 +20,7 @@
 package com.rocaweb.learning.alignment.pair;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -44,13 +45,17 @@ public class ContigousSubstringRewardTest extends GlobalAlignmentTest {
 
 	public Pair<String, String> getResult() {
 		if (result == null) {
-			result = Pair.of("oxnxexzxtwo-------x", "-------ytwoyoynyeyz");
+			// With csr.json parameters (match 0.5, mismatch 0, penalty -1) gaps
+			// can never pay: the optimal global alignment is ungapped. The old
+			// gapped constants predated the current scoring and were not
+			// optimal under these parameters (see UPGRADE.md, group 2).
+			result = Pair.of("oxnxexzxtwox", "ytwoyoynyeyz");
 		}
 		return result;
 	}
 
 	public double getScore() {
-		return -6.5;
+		return 0.0;
 	}
 
 	public Pair<String, String> getPair() {
@@ -86,17 +91,80 @@ public class ContigousSubstringRewardTest extends GlobalAlignmentTest {
 		this.getAlgorithm().setPairOfSequence(this.getPair());
 		List<String> result = this.getAlgorithm().align(this.getPair().getLeft(), this.getPair().getRight());
 		assertEquals(Pair.of(result.get(0), result.get(1)), this.getResult());
-		assertEquals(this.getAlgorithm().csr().toString(), "*******?two*******?");
+		assertEquals(this.getAlgorithm().csr().toString(), "????????????");
 	}
 
 	@Test
 	public void testLookup() {
-		ExtendedCharSequence esq = new ExtendedCharSequence("oxnxexzxtwo-------x");
-		ExtendedCharSequence esp = new ExtendedCharSequence("-------ytwoyoynyeyz");
+		ExtendedCharSequence esq = new ExtendedCharSequence("oxnxexzxtwox");
+		ExtendedCharSequence esp = new ExtendedCharSequence("ytwoyoynyeyz");
 		ExtendedCharSequence[] seqs = new ExtendedCharSequence[2];
 		seqs[0] = esp;
 		seqs[1] = esq;
-		assertEquals(this.getAlgorithm().lookUpSequences(seqs).toString(), "*******?two*******?");
+		assertEquals(this.getAlgorithm().lookUpSequences(seqs).toString(), "????????????");
+	}
+
+	/**
+	 * With a negative mismatch and a gap penalty cheaper than a mismatch,
+	 * gaps pay and the contiguous "two" substring must be aligned and rewarded.
+	 */
+	@Test
+	public void testContiguousRewardWithBookParameters() {
+		ContigousSubstringReward alg = this.getAlgorithm();
+		alg.setMatch(1.0);
+		alg.setMismatch(-1.0);
+		alg.setPenalty(-1.0);
+		alg.setPairOfSequence(this.getPair());
+		List<String> al = alg.align(this.getPair().getLeft(), this.getPair().getRight());
+		assertEquals(al.get(0).length(), al.get(1).length());
+		assertEquals(al.get(0).replace("-", ""), this.getPair().getLeft());
+		assertEquals(al.get(1).replace("-", ""), this.getPair().getRight());
+		// the contiguous common substring "two" appears aligned
+		assertTrue(al.get(0).contains("two") && al.get(1).contains("two"));
+		double expected = recomputedScore(al.get(0), al.get(1), 1.0, -1.0, -1.0);
+		assertEquals(expected, alg.alignAllPairOfSequences(
+				com.google.common.collect.Lists.newArrayList(this.getPair().getLeft(), this.getPair().getRight()))
+				.get(0).getScore(), 0.0001);
+	}
+
+	/** Alignment invariants + score recomputed independently of the algorithm. */
+	@Test
+	public void testAlignmentInvariants() {
+		ContigousSubstringReward alg = this.getAlgorithm();
+		alg.setPairOfSequence(this.getPair());
+		List<String> al = alg.align(this.getPair().getLeft(), this.getPair().getRight());
+		assertEquals(al.get(0).length(), al.get(1).length());
+		assertEquals(al.get(0).replace("-", ""), this.getPair().getLeft());
+		assertEquals(al.get(1).replace("-", ""), this.getPair().getRight());
+		double expected = recomputedScore(al.get(0), al.get(1), alg.getMatch(), alg.getMismatch(), alg.getPenalty());
+		assertEquals(expected, alg.alignAllPairOfSequences(
+				com.google.common.collect.Lists.newArrayList(this.getPair().getLeft(), this.getPair().getRight()))
+				.get(0).getScore(), 0.0001);
+	}
+
+	/**
+	 * Independent implementation of the documented CSR scoring: per column
+	 * match/mismatch/gap, plus 3*(L-1) for each cell of a contiguous match run
+	 * of length L (zero when not contiguous).
+	 */
+	private double recomputedScore(String a, String b, double match, double mismatch, double penalty) {
+		double score = 0;
+		int run = 0;
+		for (int i = 0; i < a.length(); i++) {
+			char x = a.charAt(i);
+			char y = b.charAt(i);
+			if (x == '-' || y == '-') {
+				score += penalty;
+				run = 0;
+			} else if (x == y) {
+				run++;
+				score += match + 3 * (run - 1);
+			} else {
+				score += mismatch;
+				run = 0;
+			}
+		}
+		return score;
 	}
 
 	@Test

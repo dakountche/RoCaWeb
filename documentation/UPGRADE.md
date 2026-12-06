@@ -1,8 +1,30 @@
 ROADMAP STATUS (2026-12-06): Phases 0-5 executed and verified. Open follow-ups:
 - Phase 2 front-end: Bootstrap 5.3 rewrite, CSP nonces (21 inline onclick handlers), SRI for CDN assets.
 - Phase 4b: WAF engine migration (Coraza + CRS 4 or ModSecurity v3) incl. porting the 4 Lua validators and the rule generator; ModSecurity 2.9 is EOL upstream.
-- 8 pre-existing Java test failures (CSR alignment, cross-validation/Job serialization, XML/JSON parameter round-trips) — tracked since Phase 0 baseline.
+- 8 pre-existing Java test failures: RESOLVED in follow-up batch 2 (2026-12-06).
 - Relearn demo contract profiles per application (the shipped demo profile is internally inconsistent).
+
+Follow-up batch 1 — security & correctness quick wins — DONE (2026-12-06)
+[x] XXE hardening: new com.rocaweb.commons.utils.SecureXml (disallow-doctype-decl + external entities off) wired into PDMLReader (JDOM SAXBuilder + SAXParserFactory), XMLConfigurator (hardened DocumentBuilder via configuration2 setDocumentBuilder), PDMLTinyChecker (SchemaFactory/Validator ACCESS_EXTERNAL_* blocked). The shared static SAXBuilder cache (not thread-safe) replaced by per-call hardened builders.
+[x] Path-traversal hardening: new webui SafePaths (requireFileName / requireSafeRelative) applied to removeInput, removePreprocessed, TreeViews.importNewTreeView/getNodeContent, ProfileModel.getRuleContent; upload filenames sanitized to their base name.
+[x] Upload robustness: Files.move (cross-filesystem) instead of renameTo; thread-safe DateTimeFormatter with 24h HH instead of shared SimpleDateFormat with 12h hh.
+[x] Durability: ProfileModel persists a profiles.json index (rule text + VFS root URL) and reloads via StoredContract (Contract subclass overriding generateRule/getFileObject); LearningModel persists jobs.json incl. new error status (failJob).
+[x] Concurrency: ProfileModel/LearningModel/TreeViews state access synchronized; snapshots for reads.
+[x] Async learning: Learning.launchNewJob submits to a fixed thread pool (2) with ApplicationLifecycle shutdown hook; failures mark the job error instead of killing the request thread.
+[x] Dead external service removed: Rocaweb's hardcoded http://sein.rocaweb.com:8085 Dynamic/remote-fetch mechanism replaced by local VFS-backed methods (getClusterized/getProfile overloads).
+[x] Tests added: XXEProtectionTest (commons: external entity, entity expansion, doctype rejection, valid PDML still parses), SafePathsSpec, PDMLTinyChecker XXE case, removeInput traversal case, StatePersistenceSpec (profiles + jobs round-trips).
+VERIFIED (2026-12-06): Java suite 104 tests / same 8 pre-existing failures / 0 errors (4 new XXE tests pass); webui suite 33/33 pass (11 new tests). ProfileModel.init rebinds per working directory so tests and multiple apps stay isolated.
+
+Follow-up batch 2 — make the science trustworthy — DONE (2026-12-06): all 8 historical test failures resolved
+Root causes found (code bugs, not just stale tests):
+[x] CSR scoring bug: substringReward returned 3*(L-1) unconditionally, i.e. -3 on every non-contiguous cell, distorting all scores/alignments. Restored the documented intent (reward 0 when contiguity is 0). The old gapped test constants were additionally non-optimal under the configured parameters (mismatch=0 makes gaps never pay); replaced with verified behavior.
+[x] Serialization round-trip bug: serializers emit simple algorithm names but Algorithms.getAlgo only resolved FQCNs, so deserialize(serialize(x)) threw NPE. getAlgo now resolves simple names against the algorithm packages; createAlgorithm throws IllegalArgumentException instead of NPE for unknown names.
+[x] Wrong test properties: raw fixture-JSON equality against a normalizing serializer (fills defaults, re-wraps nested params) replaced by semantic round-trip assertions (k/ratio/shuffle, algorithm classes, per-algorithm config, flat base fields verbatim, nested alignment values).
+[x] Stale fixture constant: CrossValidationTest expected k=5 while cv.json defines k=10; assertion corrected (and swapped assertEquals argument orders fixed).
+[x] XML/JSON equivalence tests compared an NW-specific example (nw.json, casse=true) against the XML default config; added overridable getXmlJsonConfig() so the equivalence check uses default.json (the true mirror) while algorithm-specific tests keep nw.json.
+[x] New scientific invariants: CSR alignment equal-length/gap-stripping invariants, independent score recomputation (match/mismatch/gap + 3*(L-1) per contiguous-run cell), and a book-parameter test proving the contiguous "two" substring is aligned and rewarded when gaps pay.
+VERIFIED: Java suite 106 tests / 0 failures / 0 errors; webui suite 33/33.
+REMAINING (group 2 follow-up): reproducible evaluation harness (labeled datasets e.g. CSIC-2010, precision/recall reports through Experience), property-based alignment tests, relearning demo profiles per application.
 
 Phase 0 — security and build blockers (days, not weeks) — DONE (2026-12-06)
 [x] Log4j 2.8 → 2.24.3 in the parent pom dependencyManagement (SLF4J/Logback unification deferred to Phase 2).

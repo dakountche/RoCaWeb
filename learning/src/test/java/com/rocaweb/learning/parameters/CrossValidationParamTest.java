@@ -55,4 +55,10 @@ public class CrossValidationParamTest extends AlgorithmParametersTest {
 		return "src/test/resources/json/nw.json";
 	}
 
+	@Override
+	protected String getXmlJsonConfig() {
+		// nw.json is an NW-specific example; default.json mirrors the XML config.
+		return "src/test/resources/json/default.json";
+	}
+
 }

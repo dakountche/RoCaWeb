@@ -75,17 +75,27 @@ public class AlgorithmParametersTest extends AbstractAlgorithmParametersTest {
 	@Test
 	public void testXMLandJSON() {
 
-		assertEquals(getSource().getBase(), getTarget().getBase());
-		assertEquals(getSource().getClusterNumber(), getTarget().getClusterNumber());
-		assertEquals(getSource().hasClustering(), getTarget().hasClustering());
-		assertEquals(getSource().getLearningFile(), getTarget().getLearningFile());
-		assertEquals(getSource().hasCleanning(), getTarget().hasCleanning());
-		assertEquals(getSource().hasDecode(), getTarget().hasDecode());
-		assertEquals(getSource().hasCasse(), getTarget().hasCasse());
-		assertEquals(getSource().getLearningFile(), getTarget().getLearningFile());
-		assertEquals(getSource().getMahoutConfigFilePath(), getTarget().getMahoutConfigFilePath());
-		assertEquals(getSource().getRuleType(), getTarget().getRuleType());
+		// Equivalence check must compare two representations of the SAME
+		// configuration; algorithm-specific JSON examples (e.g. nw.json with
+		// casse=true) are not mirrors of the XML default config.
+		AlgorithmParameters jsonSource = new AlgorithmParameters(getXmlJsonConfig());
 
+		assertEquals(jsonSource.getBase(), getTarget().getBase());
+		assertEquals(jsonSource.getClusterNumber(), getTarget().getClusterNumber());
+		assertEquals(jsonSource.hasClustering(), getTarget().hasClustering());
+		assertEquals(jsonSource.getLearningFile(), getTarget().getLearningFile());
+		assertEquals(jsonSource.hasCleanning(), getTarget().hasCleanning());
+		assertEquals(jsonSource.hasDecode(), getTarget().hasDecode());
+		assertEquals(jsonSource.hasCasse(), getTarget().hasCasse());
+		assertEquals(jsonSource.getLearningFile(), getTarget().getLearningFile());
+		assertEquals(jsonSource.getMahoutConfigFilePath(), getTarget().getMahoutConfigFilePath());
+		assertEquals(jsonSource.getRuleType(), getTarget().getRuleType());
+
+	}
+
+	/** JSON fixture used for the XML/JSON equivalence check. */
+	protected String getXmlJsonConfig() {
+		return getDefaultJSonConfig();
 	}
 
 	private void testAllParameters() {

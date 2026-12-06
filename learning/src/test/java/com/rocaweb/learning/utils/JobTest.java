@@ -75,11 +75,15 @@ public class JobTest {
 	public void testDeserialization() throws IOException {
 		init();
 		job.setParameters(ljp);
-		JsonParser parser = new JsonParser();
-		JsonElement source = parser.parse(config);
-		JsonElement target = parser.parse(job.toJSon());
-
-		assertEquals(source, target);
+		// The serializer normalizes names/defaults, so the contract is a
+		// semantic round-trip: re-deserializing the emitted JSON must preserve
+		// the algorithm list and each algorithm's configuration.
+		LearningJobParameters roundTripped = gson.fromJson(job.toJSon(), LearningJobParameters.class);
+		assertEquals(ljp.getAlgorithms().size(), roundTripped.getAlgorithms().size());
+		for (int i = 0; i < ljp.getAlgorithms().size(); i++) {
+			assertEquals(ljp.getAlgorithms().get(i).getClass(), roundTripped.getAlgorithms().get(i).getClass());
+			assertEquals(ljp.getAlgorithms().get(i).toJSon(), roundTripped.getAlgorithms().get(i).toJSon());
+		}
 	}
 
 }
