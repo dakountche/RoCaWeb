@@ -22,7 +22,7 @@ import play.api._
 import play.api.mvc._
 
 @Singleton
-class HomeController @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+class HomeController @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env, lifecycle) {
 
   /**
    * Create an Action to access the Dashboard of RoCaweb

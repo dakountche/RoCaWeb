@@ -26,7 +26,7 @@ import com.rocaweb.ui.models._
  * A Generic Template used by all RoCaWeb Controllers
  *
  */
-class RocawebController @Inject() (var cc: ControllerComponents, var configuration: play.api.Configuration, var environment: play.api.Environment) extends AbstractController(cc) {
+class RocawebController @Inject() (val cc: ControllerComponents, val configuration: play.api.Configuration, val environment: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends AbstractController(cc) {
 
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
@@ -47,15 +47,23 @@ class RocawebController @Inject() (var cc: ControllerComponents, var configurati
   // Reload persisted profiles once per application (idempotent).
   ProfileModel.init(rocawebConfigInstance.rocawebworkingdir)
 
-  var learningmodel = new LearningModel(config)
+  val learningmodel = new LearningModel(config)
 
-  var esmodel = new ESModel(config)
+  val esmodel = new ESModel(config)
 
-  var pdmlcrudmodel = new PDMLCrudModel(config)
+  val pdmlcrudmodel = new PDMLCrudModel(config)
 
-  var preprocesseddatamodel = new PreprocessedDataModel(config)
+  val preprocesseddatamodel = new PreprocessedDataModel(config)
 
-  var treeviews = new TreeViews(config)
+  val treeviews = new TreeViews(config)
+
+  /**
+   * Dedicated pool for blocking file/VFS/ES IO in Action.async endpoints
+   * (keeps Play's rendering threads free; shut down with the application).
+   */
+  protected val blockingEc: scala.concurrent.ExecutionContextExecutorService =
+    scala.concurrent.ExecutionContext.fromExecutorService(java.util.concurrent.Executors.newFixedThreadPool(4))
+  lifecycle.addStopHook(() => scala.concurrent.Future.successful(blockingEc.shutdown()))
 
   /**
    * Get the configuration from conf/application.conf

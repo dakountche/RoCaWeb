@@ -17,6 +17,8 @@
 
 package com.rocaweb.ui.controllers
 
+import scala.concurrent.Future
+
 import jakarta.inject._
 import java.io.{ File, FileInputStream, FileOutputStream }
 import java.nio.file.{ Paths, Files }
@@ -31,7 +33,7 @@ import play.api.Logger
 import scala.collection._
 
 @Singleton
-class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env, lifecycle) {
 
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
@@ -47,7 +49,8 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
   /**
    * Creates an Action to allow to save a PDML file
    */
-  def up = Action(parse.multipartFormData) { (request: Request[MultipartFormData[TemporaryFile]]) =>
+  def up = Action.async(parse.multipartFormData) { (request: Request[MultipartFormData[TemporaryFile]]) =>
+    Future {
     try {
       logger.debug("Receiving a file")
       request.body.file("files[]").map { request =>
@@ -62,36 +65,43 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
         logger.error(e.toString + ":" + e.getMessage); BadRequest(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
       case e: Throwable => logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
     }
+  }(blockingEc)
   }
 
   /**
    * Creates an Action to Allow listing Files
    */
-  def listfiles = Action {
+  def listfiles = Action.async {
+    Future {
 
-    var i = 0
+    val i = 0
     val files = pdmlcrudmodel.list().map(_.getName)
 
     Ok(Json.toJson((i until files.length).map(_.toString).zip(files).toMap)).as(JSON)
+  }(blockingEc)
   }
 
   /**
    * Creates an Action to list the content of the Elasticsearch index
    */
-  def listES = Action {
+  def listES = Action.async {
+    Future {
 
     Ok(Json.toJson(esmodel.listindex()))
+  }(blockingEc)
   }
 
   /**
    * Creates an Action to allow downloading a file
    */
-  def get(name: String) = Action {
+  def get(name: String) = Action.async {
+    Future {
     try {
       Ok(Files.readAllBytes(Paths.get(pdmlcrudmodel.get(name).getAbsolutePath))).as("application/octet-stream")
     } catch {
       case e: Throwable => logger.error(e.getMessage); NotFound(e.getMessage)
     }
+  }(blockingEc)
   }
 
   def output(id: Long, params: String) = Action {
@@ -102,7 +112,8 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
   /**
    * Creates an Action to allow parsing a PDML file
    */
-  def clusterizeInputFile = Action { (request: Request[AnyContent]) =>
+  def clusterizeInputFile = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val filename = getFromRequestBody(request, "file")
 
@@ -112,12 +123,14 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
 
     Ok(Json.toJson(true)).as(JSON)
 
+  }(blockingEc)
   }
 
   /**
    * Creates an action to allow parsing the content of Elasticsearch index
    */
-  def clusterizeInputES = Action { (request: Request[AnyContent]) =>
+  def clusterizeInputES = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val body = request.body
     val indexname: String = getFromRequestBody(request, "file")
@@ -128,12 +141,14 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
 
     Ok(Json.toJson(true)).as(JSON)
 
+  }(blockingEc)
   }
 
   /**
    * Creates an Action for removing a file
    */
-  def removeInputData = Action { (request: Request[AnyContent]) =>
+  def removeInputData = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val file = getFromRequestBody(request, "file")
 
@@ -141,6 +156,7 @@ class PDMLCrud @Inject() (cc: ControllerComponents, config: play.api.Configurati
     pdmlcrudmodel.removeInput(file)
     Ok(Json.toJson("OK")).as(JSON)
 
+  }(blockingEc)
   }
 
 }

@@ -42,7 +42,7 @@ import org.apache.commons.vfs2.FileObject;
 import scala.jdk.CollectionConverters._
 import com.rocaweb.commons.utils.Utils
 
-class Learning @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env) {
+class Learning @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env, lifecycle) {
 
   // Learning jobs are CPU-bound: run them off the request threads. The UI
   // polls /learning/jobs for status (running / finish / error).

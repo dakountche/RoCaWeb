@@ -16,6 +16,8 @@
  ******************************************************************************/
 package com.rocaweb.ui.controllers
 
+import scala.concurrent.Future
+
 import jakarta.inject._
 import java.io.File
 import com.rocaweb.ui.models.PreprocessedDataModel
@@ -29,12 +31,13 @@ import com.rocaweb.ui.models.PreprocessedDataModel
  * @author Alexandre CLERISSI
  * @author Djibrilla AMADOU KOUNTCHE
  */
-class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env, lifecycle) {
 
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
 
-  def index(idwww: String, rule: String) = Action { (request: Request[AnyContent]) =>
+  def index(idwww: String, rule: String) = Action.async { (request: Request[AnyContent]) =>
+    Future {
     val path = request.path
     // logger.info("Trying to fetch: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
 
@@ -53,25 +56,31 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
         logger.error("Unable to call ares"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
       case e: Throwable => logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
     }
+  }(blockingEc)
   }
 
-  def list = Action {
+  def list = Action.async {
+    Future {
 
     val files = preprocesseddatamodel.list().map(_.getName)
 
     Ok(Json.toJson((0 until files.length).map(_.toString).zip(files).toMap)).as(JSON)
+  }(blockingEc)
   }
 
-  def get(name: String, rule: String) = Action {
+  def get(name: String, rule: String) = Action.async {
+    Future {
     try {
 
       Ok(treeviews.getInputDataTreeView("test")).as("application/octet-stream")
     } catch {
       case e: Throwable => logger.error(e.getMessage); NotFound(e.getMessage)
     }
+  }(blockingEc)
   }
 
-  def setTree = Action { (request: Request[AnyContent]) =>
+  def setTree = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val filename: String = getFromRequestBody(request, "file")
 
@@ -80,17 +89,20 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
     treeviews.importNewTreeView(filename)
     Ok(Json.toJson(true)).as(JSON)
 
+  }(blockingEc)
   }
 
-  def getNode = Action { (request: Request[AnyContent]) =>
+  def getNode = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val path: String = getFromRequestBody(request, "node")
 
     logger.info(s"Getting node $path")
 
-    var result: String = treeviews.getNodeContent(path)
+    val result: String = treeviews.getNodeContent(path)
     Ok(Json.toJson(result)).as(JSON)
 
+  }(blockingEc)
   }
 
   def saveNode = Action { (request: Request[AnyContent]) =>
@@ -104,7 +116,8 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
 
   }
 
-  def removePreprocessed = Action { (request: Request[AnyContent]) =>
+  def removePreprocessed = Action.async { (request: Request[AnyContent]) =>
+    Future {
 
     val file: String = getFromRequestBody(request, "file")
 
@@ -112,6 +125,7 @@ class Preprocess @Inject() (cc: ControllerComponents, config: play.api.Configura
     preprocesseddatamodel.removePreprocessed(file)
     Ok(Json.toJson("OK")).as(JSON)
 
+  }(blockingEc)
   }
 
 }

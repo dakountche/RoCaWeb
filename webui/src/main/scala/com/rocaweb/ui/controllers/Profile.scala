@@ -16,6 +16,8 @@
  ******************************************************************************/
 package com.rocaweb.ui.controllers
 
+import scala.concurrent.Future
+
 import jakarta.inject._
 import com.rocaweb.ui.models.Rocaweb
 import com.rocaweb.ui.models.ProfileModel
@@ -29,12 +31,13 @@ import java.nio.file.{ Paths, Files }
  * @author Djibrilla AMADOU KOUNTCHE
  */
 
-class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment) extends RocawebController(cc, config, env) {
+class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuration, env: play.api.Environment, lifecycle: play.api.inject.ApplicationLifecycle) extends RocawebController(cc, config, env, lifecycle) {
 
   private val logger: play.api.Logger = play.api.Logger(getClass)
 
 
-  def index(idwww: String, rule: String) = Action { (request: Request[AnyContent]) =>
+  def index(idwww: String, rule: String) = Action.async { (request: Request[AnyContent]) =>
+    Future {
     val path = request.path
     logger.debug("Fetching: " + path + " with params id: [" + idwww + "] and rule: [" + rule.toString + "]")
     try {
@@ -50,32 +53,41 @@ class Profile @Inject() (cc: ControllerComponents, config: play.api.Configuratio
         logger.error("Unable to call the RoCaWeb server"); InternalServerError(Json.toJson(e.getMessage + " not reachable")).as(JSON)
       case e: Throwable => logger.error(e.toString + ":" + e.getMessage); InternalServerError(Json.toJson(e.toString + ":" + e.getMessage)).as(JSON)
     }
+  }(blockingEc)
   }
 
-  def listProfiles = Action {
+  def listProfiles = Action.async {
+    Future {
 
     Ok(ProfileModel.getListProfile()).as(JSON)
+  }(blockingEc)
   }
 
-  def getProfile(id: String) = Action {
+  def getProfile(id: String) = Action.async {
+    Future {
 
     val tree = ProfileModel.getPrintedProfile(id)
     logger.debug(s"Trying to serve: $tree")
     Ok(tree).as(JSON)
 
+  }(blockingEc)
   }
 
-  def getRuleFile(id: String) = Action {
+  def getRuleFile(id: String) = Action.async {
+    Future {
     Ok(ProfileModel.getGeneratedRule(id).getBytes).as("application/octet-stream")
+  }(blockingEc)
   }
 
-  def getNode(id: String) = Action { (request: Request[AnyContent]) =>
+  def getNode(id: String) = Action.async { (request: Request[AnyContent]) =>
+    Future {
     val path: String = getFromRequestBody(request, "node")
 
     logger.info(s"Getting node $path")
 
-    var result: String = ProfileModel.getRuleContent(id, path)
+    val result: String = ProfileModel.getRuleContent(id, path)
     Ok(Json.toJson(result)).as(JSON)
+  }(blockingEc)
   }
 
 }
