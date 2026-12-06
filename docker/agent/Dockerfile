@@ -5,7 +5,7 @@
 # SecRuleScript validators mounted at /opt/validation.
 # NOTE: ModSecurity 2.9 is EOL upstream; migrating to Coraza/ModSecurity v3
 # (which requires porting the Lua validators) is tracked as Phase 4b.
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 LABEL maintainer="Djibrilla AMADOU KOUNTCHE <djibrilla.amadoukountche@gmail.com>"
 
