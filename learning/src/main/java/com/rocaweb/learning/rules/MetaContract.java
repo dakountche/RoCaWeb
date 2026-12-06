@@ -66,7 +66,6 @@ public final class MetaContract extends Contract<String> {
 		for (Contract subContract : getContracts()) {
 
 			welcomeMsg.append("\n" + subContract.generateRule());
-			// System.out.println(subContract.getResultToFormat());
 		}
 		return welcomeMsg.toString();
 	}

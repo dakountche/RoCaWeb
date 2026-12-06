@@ -50,14 +50,12 @@ public abstract class Format {
 	protected boolean isFile = true;
 	protected String location = "";
 
-	public static long ruleCount = 1;
-
 	@SuppressWarnings("rawtypes")
 	public abstract String format(String learningPathName, String currentFile, String rule, Contract contract);
 
 	/**
-	 * TODO make this process dynamic by using class loaders. Creates a Formatter
-	 * based on ruleType.
+	 * Creates a Formatter based on ruleType. Implementations are discovered
+	 * dynamically through {@link java.util.ServiceLoader} (META-INF/services).
 	 * 
 	 * @param ruleType
 	 * @return the Formatter

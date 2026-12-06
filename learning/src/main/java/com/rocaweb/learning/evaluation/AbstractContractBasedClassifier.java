@@ -16,6 +16,9 @@
  ******************************************************************************/
 package com.rocaweb.learning.evaluation;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.Set;
 
 import com.aliasi.classify.PrecisionRecallEvaluation;
@@ -37,6 +40,9 @@ import com.google.common.collect.Sets;
  */
 @SuppressWarnings({ "rawtypes", "unchecked" })
 public abstract class AbstractContractBasedClassifier<T, E> extends AbstractEvaluation<E> {
+
+	protected Logger logger = LogManager.getLogger(AbstractContractBasedClassifier.class);
+
 
 	/** The test set */
 	private Set<Set<T>> referenceDataSet = null;
@@ -136,9 +142,9 @@ public abstract class AbstractContractBasedClassifier<T, E> extends AbstractEval
 		learnedDataSet.add(normal);
 
 		learnedDataSet.add(abNormal);
-		System.out.println("\t\tClassification results\t\t");
-		System.out.println("Normal :  " + normal);
-		System.out.println("Abnormal : " + abNormal);
+		logger.info("Classification results");
+		logger.info("Normal :  " + normal);
+		logger.info("Abnormal : " + abNormal);
 		classification += toCSV(normal, "normal");
 		classification += toCSV(abNormal, "abnormal");
 		return learnedDataSet;

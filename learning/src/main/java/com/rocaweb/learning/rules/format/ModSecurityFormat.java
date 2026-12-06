@@ -42,9 +42,16 @@ import com.rocaweb.learning.rules.Statistic;
 @SuppressWarnings("rawtypes")
 public final class ModSecurityFormat extends Format {
 
-	/** The phase at which the rule will be applied by ModSecurity. */
-	private static int modSecurityPhaseID = 2;
-	
+	/** The phase at which the rule will be applied by the WAF. */
+	private static final int MODSECURITY_PHASE_ID = 2;
+
+	/**
+	 * Rule ids are unique across the rules emitted by this formatter instance.
+	 * Instance-scoped and atomic: the previous public static counter was shared
+	 * mutable state (races under parallel learning).
+	 */
+	private final java.util.concurrent.atomic.AtomicLong ruleCount = new java.util.concurrent.atomic.AtomicLong(1);
+
 	private boolean grouped = true;
 
 	/** Format a given <code>Contract</code> to ModSecurity format */
@@ -112,7 +119,7 @@ public final class ModSecurityFormat extends Format {
 				}
 			}
 		} catch (IOException e) {
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 
 		if (added) {
@@ -170,7 +177,7 @@ public final class ModSecurityFormat extends Format {
 
 		String actions = String.format(
 				"phase:%d,id:%d,deny,log,status:406,msg:ABNORMAL,tag:ROCAWEB/WEB_ATTACK/ABNORMAL,severity:1",
-				modSecurityPhaseID, ruleCount++);
+				MODSECURITY_PHASE_ID, ruleCount.getAndIncrement());
 
 		if (c == 's') {
 			pre = "&";

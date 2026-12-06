@@ -30,7 +30,8 @@ public final class RocawebFormat extends Format {
 
 	private String type = "URL";
 	private String mode = "ids";
-	private static int ruleId = 0;
+	/** Instance-scoped atomic id source (was a shared static counter). */
+	private final java.util.concurrent.atomic.AtomicInteger ruleId = new java.util.concurrent.atomic.AtomicInteger(0);
 	private static final String DEFAULT_SEC_MODE = "wl";
 	private String sec = DEFAULT_SEC_MODE;
 
@@ -67,10 +68,10 @@ public final class RocawebFormat extends Format {
 
 		// Search if the file is related to one of the HTTP requests.
 		if (!isFile) {
-			formatedRule = String.format(rocwebRuleFormat, type, paramName, httpMethodName, url[1], rule, ruleId++, sec,
+			formatedRule = String.format(rocwebRuleFormat, type, paramName, httpMethodName, url[1], rule, ruleId.getAndIncrement(), sec,
 					mode);
 		} else {
-			formatedRule = String.format(rocwebRuleFormat, "FILE", currentFile, "", "", rule, ruleId++, sec, mode);
+			formatedRule = String.format(rocwebRuleFormat, "FILE", currentFile, "", "", rule, ruleId.getAndIncrement(), sec, mode);
 		}
 
 		return formatedRule;

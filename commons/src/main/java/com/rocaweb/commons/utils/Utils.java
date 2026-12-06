@@ -54,7 +54,7 @@ public class Utils {
 		try {
 			FileUtils.deleteDirectory(folder);
 		} catch (IOException e) {
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 
 	}
@@ -70,7 +70,7 @@ public class Utils {
 		try {
 			parseUrl =  tomoduloUrl(url);
 		} catch (MalformedUrlException e) {
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 		return parseUrl;
 	}
@@ -123,7 +123,7 @@ public class Utils {
 		try {
 			values = URLEncodedUtils.parse(new URI(url), CommonConfiguration.DEFAULT_ENCODING);
 		} catch (URISyntaxException e) {
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 		logger.debug("NameValuePair: " + values);
 
@@ -199,7 +199,7 @@ public class Utils {
 			result  =  hexToString (hex);
 		} catch (ParsingException e) {
 			
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
         
         return result;

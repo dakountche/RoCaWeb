@@ -19,6 +19,9 @@
  */
 package com.rocaweb.learning.evaluation;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import weka.classifiers.Classifier;
 import weka.classifiers.Evaluation;
 import weka.core.Instances;
@@ -34,6 +37,9 @@ import weka.core.Instances;
  */
 
 public class WekaEvaluation extends AbstractEvaluation<Classifier> {
+
+	protected Logger logger = LogManager.getLogger(WekaEvaluation.class);
+
 
 	private Evaluation evaluation = null;
 
@@ -66,7 +72,7 @@ public class WekaEvaluation extends AbstractEvaluation<Classifier> {
 
 		} catch (Exception e) {
 
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 
 		return evaluation;

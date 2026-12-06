@@ -86,7 +86,7 @@ public final class FSManager {
 	 * 
 	 * @return a boolean
 	 */
-	public static synchronized boolean fileExists(String fileName) {
+	public static boolean fileExists(String fileName) {
 		boolean exists = false;
 		if (fileName != null) {
 		try {
@@ -104,7 +104,7 @@ public final class FSManager {
 	 * @param fileobject
 	 *            a FileObject.
 	 */
-	public static synchronized void close(FileObject fileobject) {
+	public static void close(FileObject fileobject) {
 
 		if (fileobject != null) {
 		try {
@@ -123,7 +123,7 @@ public final class FSManager {
 	 * 
 	 * @return an instance of FileObject
 	 */
-	public static synchronized FileObject resolve(String fileName) {
+	public static FileObject resolve(String fileName) {
 		FileObject fileobject = null;
 		try {
 			fileobject = getManager().resolveFile(fileName);
@@ -141,7 +141,7 @@ public final class FSManager {
 	 * @param fileToAdd
 	 *            the FileOject instance
 	 */
-	public static synchronized void write(String content, FileObject fileToAdd) {
+	public static void write(String content, FileObject fileToAdd) {
 
 		if(fileToAdd != null && content != null) {
 		try {
@@ -163,7 +163,7 @@ public final class FSManager {
 	 * 
 	 * @return a FileObject instance.
 	 */
-	public static synchronized FileObject createFile(String filename) {
+	public static FileObject createFile(String filename) {
 		// resolve() accepts both URLs and plain paths; resolveFile() mangles URLs.
 		FileObject fileToAdd = resolve(filename);
 		try {
@@ -182,7 +182,7 @@ public final class FSManager {
 	 * 
 	 * @return a URL
 	 */
-	public static synchronized URL getURL(FileObject fileObject) {
+	public static URL getURL(FileObject fileObject) {
 		URL url = null;
 		if (fileObject == null) return url;
 		try {
@@ -200,7 +200,7 @@ public final class FSManager {
 	 *            the file name
 	 * @return the URL
 	 */
-	public static synchronized URL getURL(String fileName) {
+	public static URL getURL(String fileName) {
 		return getURL(resolve(fileName));
 	}
 
@@ -212,7 +212,7 @@ public final class FSManager {
 	 * 
 	 * @return an instance of a FileObject
 	 */
-	public static synchronized FileObject createFolder(String string) {
+	public static FileObject createFolder(String string) {
 		FileObject fobject = resolve(string);
 		try {
 			if (!fobject.exists()) fobject.createFolder();
@@ -230,7 +230,7 @@ public final class FSManager {
 	 * 
 	 * @return and instance of FileObject.
 	 */
-	public static synchronized FileObject resolveFile(String fileName) {
+	public static FileObject resolveFile(String fileName) {
 		FileObject fo = null;
 		try {
 			File file = new File(fileName);
@@ -249,7 +249,7 @@ public final class FSManager {
 	 * 
 	 * @return the length
 	 */
-	public static synchronized int getChildrenLength(FileObject fo) {
+	public static int getChildrenLength(FileObject fo) {
 		int count = 0;
 		try {
 			count = fo.getChildren().length;
@@ -259,14 +259,14 @@ public final class FSManager {
 		return count;
 	}
 
-	public static synchronized void putUrlMethodValue(String murl, String paramname, String paramvalue, FileObject base,
+	public static void putUrlMethodValue(String murl, String paramname, String paramvalue, FileObject base,
 			String method) {
 		FileObject fo = resolveFromBase(base, murl + SEP + method + SEP + paramname);
 		createFile(getURL(fo).toString());
 		write(paramvalue, fo);
 	}
 
-	public static synchronized void putUrlMethodResponseValue(String murl, String response, FileObject base,
+	public static void putUrlMethodResponseValue(String murl, String response, FileObject base,
 			String method) {
 
 		String path = SEP + murl + SEP + method + SEP;
@@ -286,7 +286,7 @@ public final class FSManager {
 	 *            the path of the file
 	 * @return an instance of FileObject
 	 */
-	public static synchronized FileObject resolveFromBase(FileObject base, String path) {
+	public static FileObject resolveFromBase(FileObject base, String path) {
 		return resolve(getURL(base).toString() + "/" + path);
 	}
 
@@ -297,7 +297,7 @@ public final class FSManager {
 	 *            the FileObject to read
 	 * @return the content of the FileObject as a String
 	 */
-	public static synchronized String read(FileObject fo) {
+	public static String read(FileObject fo) {
 		String content = "";
 		try {
 			content = IOUtils.toString(fo.getContent().getInputStream(), CommonConfiguration.DEFAULT_ENCODING);
@@ -315,7 +315,7 @@ public final class FSManager {
 	 *            the path to the file
 	 * @return the content of the file
 	 */
-	public static synchronized String read(String filePath) {
+	public static String read(String filePath) {
 		FileObject fo = resolveFile(filePath);
 		return read(fo);
 	}
@@ -326,7 +326,7 @@ public final class FSManager {
 	 * @param root
 	 * @throws IOException
 	 */
-	public static synchronized void printInputDataVFS(FileObject root) throws IOException {
+	public static void printInputDataVFS(FileObject root) throws IOException {
 		FileSelector selector = new FileTypeSelector(FileType.FILE);
 		FileObject[] files = root.findFiles(selector);
 		for (FileObject file : files) {
@@ -408,7 +408,7 @@ public final class FSManager {
 				}
 			}
 		} catch (FileSystemException e) {
-			e.printStackTrace();
+			logger.error(e.getMessage(), e);
 		}
 
 	}

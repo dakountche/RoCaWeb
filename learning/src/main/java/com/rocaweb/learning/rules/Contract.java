@@ -252,15 +252,22 @@ public abstract class Contract<T> {
 	/**
 	 * Determines if the String sequence is validate according to the learned model
 	 * t.
-	 * 
+	 *
+	 * <p>
+	 * Contracts that can validate single values MUST override this method. The
+	 * default refuses explicitly instead of silently returning false (which
+	 * meant "every value is anomalous" for contracts like Tokens before they
+	 * implemented validation).
+	 *
 	 * @param sequence
 	 *            the String to validate.
 	 * @param t
 	 *            the learned model
-	 * @return a boolean
+	 * @return a boolean (true = normal)
 	 */
 	public boolean validate(String sequence, T t) {
-		return false;
+		throw new UnsupportedOperationException(
+				getClass().getSimpleName() + " does not implement single-value validation");
 	}
 
 	/**

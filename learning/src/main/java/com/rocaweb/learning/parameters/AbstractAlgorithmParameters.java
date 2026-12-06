@@ -141,6 +141,10 @@ public abstract class AbstractAlgorithmParameters {
 	 *            the configuration file
 	 */
 	public void loadConfig(String configFileName) {
+		if (configFileName == null) {
+			// no configuration: keep the defaults (subclasses used to NPE here)
+			return;
+		}
 		String ext = FilenameUtils.getExtension(configFileName);
 
 		logger.trace(configFileName + " " + ext);

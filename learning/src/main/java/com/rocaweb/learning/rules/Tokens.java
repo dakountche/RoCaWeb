@@ -47,7 +47,22 @@ public final class Tokens extends Contract<List<String>> {
 			result.append(String.format("token%d=%s,", i++, token));
 		return result.toString();
 	}
-	
-	
+
+	/**
+	 * Case-insensitive membership in the learned token list — the same
+	 * semantics as the deployed Go rocawebTokens operator (true = normal).
+	 */
+	@Override
+	public boolean validate(String sequence, List<String> tokens) {
+		if (sequence == null || tokens == null) {
+			return false;
+		}
+		for (String token : tokens) {
+			if (token.equalsIgnoreCase(sequence)) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 }

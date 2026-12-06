@@ -128,12 +128,16 @@ public final class Regex extends Contract<Iterable<String>> {
 		// fixed characters
 		Set<Character> observedCharBetweenfs = new HashSet<Character>();
 
-		// Store here the seen characters
-		List<Integer> seenPositions = new ArrayList<Integer>();
+		// Store here the seen fixed-character positions (O(1) membership; the
+		// last seen position is tracked separately — positions are added in
+		// increasing order, so it replaces the old list's last element).
+		Set<Integer> seenPositions = new HashSet<Integer>();
+		int lastSeenPosition = -1;
 		// Counters of the length of the substrings.
 		int min = 0;
 		int max = 0;
 		int k = 0;
+		String gapStr = String.valueOf(gapCharacter);
 
 		List<HashMap<Character, Integer>> map = LearningUtils.fillMap(list);
 		List<Character> sortedList = new ArrayList<Character>();
@@ -153,6 +157,7 @@ public final class Regex extends Contract<Iterable<String>> {
 
 			if (!seenPositions.contains(j) && j < map.size() && map.get(j).size() == 1) {
 				seenPositions.add(j);
+				lastSeenPosition = j;
 			}
 
 			String spechar = "";
@@ -184,8 +189,8 @@ public final class Regex extends Contract<Iterable<String>> {
 					substring = string.substring(k + 1, j);
 
 				}
-				if (substring.contains("" + gapCharacter))
-					substring = substring.replace("" + gapCharacter, "");
+				if (substring.contains(gapStr))
+					substring = substring.replace(gapStr, "");
 
 				if (substring.length() < min) {
 					min = substring.length();
@@ -202,14 +207,12 @@ public final class Regex extends Contract<Iterable<String>> {
 				sortedList.addAll(observedCharBetweenfs);
 				Collections.sort(sortedList);
 				StringBuilder part = new StringBuilder("");
-				String echap = "";
 				for (char cara : sortedList) {
 					if (cara != gapCharacter) {
-						if (getMetacharacters().contains(cara))
-							echap = "\\";
-						else
-							echap = "";
-						part.append(echap + cara);
+						if (getMetacharacters().contains(cara)) {
+							part.append('\\');
+						}
+						part.append(cara);
 					}
 				}
 				String text = "";
@@ -217,15 +220,14 @@ public final class Regex extends Contract<Iterable<String>> {
 					text = "{" + max + "}";
 				else
 					text = "{" + min + "," + max + "}";
-				rule.append(part.toString() + "]" + text + spechar);
+				rule.append(part).append(']').append(text).append(spechar);
 			} else {
 
 				rule.append(spechar);
 			}
 			logger.trace(rule);
-			if (seenPositions.size() > 0) {
-				k = seenPositions.get(seenPositions.size() - 1);
-
+			if (lastSeenPosition >= 0) {
+				k = lastSeenPosition;
 			}
 			i = j + 1;
 
