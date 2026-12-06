@@ -27,7 +27,7 @@ COPY webui/test ./test
 RUN sbt -batch dist
 
 # 3. Runtime.
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 LABEL maintainer="Djibrilla Amadou Kountche <djibrilla.amadoukountche@gmail.com>"
 ARG APP_VERSION=1.0.0-SNAPSHOT
 RUN apt-get update --yes \
